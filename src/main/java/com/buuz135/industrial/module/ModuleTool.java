@@ -148,7 +148,7 @@ public class ModuleTool implements IModule {
             event.registerItem(Capabilities.ItemHandler.ITEM, (o, unused) -> {
                 if (o.getItem() instanceof ItemInfinityBackpack itemInfinity && o.has(IFAttachments.INFINITY_BACKPACK_ID)) {
                     String id = o.get(IFAttachments.INFINITY_BACKPACK_ID);
-                    if (BackpackDataManager.CLIENT_SIDE_BACKPACKS.containsKey(id)) {
+                    if (BackpackDataManager.CLIENT_SIDE_BACKPACKS.containsKey(id) && ServerLifecycleHooks.getCurrentServer() == null) {
                         return BackpackDataManager.CLIENT_SIDE_BACKPACKS.get(id);
                     } else if (ServerLifecycleHooks.getCurrentServer() != null) {
                         BackpackDataManager manager = BackpackDataManager.getData(ServerLifecycleHooks.getCurrentServer().getLevel(Level.OVERWORLD));

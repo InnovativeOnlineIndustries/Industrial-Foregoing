@@ -240,13 +240,13 @@ public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile>
 
     @Override
     public void loadSettings(Player player, CompoundTag tag) {
-        if (tag.contains("BR_locked")) {
-            brewingItems.setLocked(tag.getBoolean("BR_locked"));
-        }
         if (tag.contains("BR_filter")) {
             for (String psFilter : tag.getCompound("BR_filter").getAllKeys()) {
                 brewingItems.getFilter()[Integer.parseInt(psFilter)] = ItemStack.parseOptional(this.level.registryAccess(), tag.getCompound("BR_filter").getCompound(psFilter));
             }
+        }
+        if (tag.contains("BR_locked")) {
+            brewingItems.setLocked(tag.getBoolean("BR_locked"));
         }
         this.filter.deserializeNBT(this.level.registryAccess(), tag.getCompound("PB_OutputFilter"));
         super.loadSettings(player, tag);

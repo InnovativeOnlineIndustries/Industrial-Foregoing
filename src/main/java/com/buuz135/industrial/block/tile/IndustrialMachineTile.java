@@ -201,6 +201,7 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
                     }
                 }
             }
+            this.getMultiInventoryComponent().rebuildCapability(FacingUtil.Sideness.values());
         }
         if (tag.contains(sidenessTank)) {
             for (FluidTankComponent<T> fluidTankComponent : this.getMultiTankComponent().getTanks()) {
@@ -213,6 +214,7 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
                     }
                 }
             }
+            this.getMultiInventoryComponent().rebuildCapability(FacingUtil.Sideness.values());
         }
         if (tag.contains(filter)) {
             for (IFilter iFilter : this.getMultiFilterComponent().getFilters()) {

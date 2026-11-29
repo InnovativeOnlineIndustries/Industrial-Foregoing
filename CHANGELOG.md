@@ -1,3 +1,13 @@
+# Version 3.6.70
+
+* perf: remove unnecessary copy in DissolutionChamberRecipe#matches - Vonr
+* Improved Infinity Drill + added Apotheosis compatibility (#1668) - Quinteger
+* Fix typo in tooltip for fluid acceptance- #1658 - willis81808
+* Fix for Fluid Extractor not resetting the progress when the blocks are broken externally, closes #1665
+* Added proper support for Axolotl feeding, closes #1663
+* Called rebuildCapabilites when using the settings copier, closes #1664
+* Fixed not returning the proper side of the capability for the Infinity Backpack, closes #1672
+
 # Version 3.6.39
 
 * perf: reduce unnecessary parsing in MaterialStoneWorkFactoryTile - Vonr
