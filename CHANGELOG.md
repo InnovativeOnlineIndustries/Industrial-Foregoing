@@ -4,6 +4,7 @@
 * Improved Infinity Drill + added Apotheosis compatibility (#1668) - Quinteger
 * Fix typo in tooltip for fluid acceptance- #1658 - willis81808
 * Fix for Fluid Extractor not resetting the progress when the blocks are broken externally, closes #1665
+* Added proper support for Axolotl feeding, closes #1663
 
 # Version 3.6.39
 

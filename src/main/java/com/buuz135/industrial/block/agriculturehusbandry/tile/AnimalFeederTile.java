@@ -25,13 +25,17 @@ import com.buuz135.industrial.block.tile.IndustrialAreaWorkingTile;
 import com.buuz135.industrial.block.tile.RangeManager;
 import com.buuz135.industrial.config.machine.agriculturehusbandry.AnimalFeederConfig;
 import com.buuz135.industrial.module.ModuleAgricultureHusbandry;
+import com.buuz135.industrial.utils.BlockUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.axolotl.Axolotl;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
@@ -63,23 +67,24 @@ public class AnimalFeederTile extends IndustrialAreaWorkingTile<AnimalFeederTile
         if (hasEnergy(powerPerOperation)) {
             List<Animal> mobs = this.level.getEntitiesOfClass(Animal.class, getWorkingArea().bounds());
             if (mobs.size() == 0 || mobs.size() > AnimalFeederConfig.maxAnimalInTheArea) return new WorkAction(1, 0);
-            mobs.removeIf(animalEntity -> animalEntity.getAge() != 0 || !animalEntity.canFallInLove() || getFeedingItem(animalEntity).isEmpty());
+            mobs.removeIf(animalEntity -> animalEntity.getAge() != 0 || !animalEntity.canFallInLove());
             for (Animal firstParent : mobs) {
+                int firstSlot = findFeedingSlot(firstParent, -1);
+                if (firstSlot < 0) continue;
+
                 for (Animal secondParent : mobs) {
                     if (firstParent.equals(secondParent) || !firstParent.getClass().equals(secondParent.getClass()))
                         continue;
-                    ItemStack stack = getFeedingItem(firstParent);
-                    ItemStack original = stack.copy();
-                    stack.shrink(1);
-                    stack = getFeedingItem(secondParent);
-                    if (stack.isEmpty()) {
-                        original.setCount(1);
-                        ItemHandlerHelper.insertItem(input, original, false);
-                        continue;
-                    }
-                    stack.shrink(1);
+
+                    int secondSlot = findFeedingSlot(secondParent, firstSlot);
+                    if (secondSlot < 0) continue;
+
+                    ItemStack firstFood = input.extractItem(firstSlot, 1, false);
+                    ItemStack secondFood = input.extractItem(secondSlot, 1, false);
                     firstParent.setInLove(null);
                     secondParent.setInLove(null);
+                    returnFeedingRemainder(firstParent, firstFood);
+                    returnFeedingRemainder(secondParent, secondFood);
                     return new WorkAction(0.5f, powerPerOperation);
                 }
             }
@@ -87,11 +92,30 @@ public class AnimalFeederTile extends IndustrialAreaWorkingTile<AnimalFeederTile
         return new WorkAction(1, 0);
     }
 
-    private ItemStack getFeedingItem(Animal entity) {
+    private int findFeedingSlot(Animal entity, int reservedSlot) {
         for (int i = 0; i < input.getSlots(); i++) {
-            if (entity.isFood(input.getStackInSlot(i))) return input.getStackInSlot(i);
+            ItemStack stack = input.getStackInSlot(i);
+            if (i == reservedSlot) {
+                stack = stack.copyWithCount(stack.getCount() - 1);
+            }
+            if (!stack.isEmpty() && entity.isFood(stack)) return i;
         }
-        return ItemStack.EMPTY;
+        return -1;
+    }
+
+    private void returnFeedingRemainder(Animal animal, ItemStack food) {
+        ItemStack remainder;
+        if (animal instanceof Axolotl && food.is(Items.TROPICAL_FISH_BUCKET)) {
+            remainder = new ItemStack(Items.WATER_BUCKET);
+        } else {
+            FoodProperties foodProperties = food.getFoodProperties(animal);
+            remainder = foodProperties == null ? food.getCraftingRemainingItem()
+                    : foodProperties.usingConvertsTo().map(ItemStack::copy).orElseGet(food::getCraftingRemainingItem);
+        }
+        ItemStack overflow = ItemHandlerHelper.insertItemStacked(input, remainder, false);
+        if (!overflow.isEmpty()) {
+            BlockUtils.spawnItemStack(overflow, this.level, this.worldPosition.above());
+        }
     }
 
     @Override
