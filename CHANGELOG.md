@@ -1,4 +1,4 @@
-# Version 3.6.70
+# Version 3.6.40
 
 * perf: remove unnecessary copy in DissolutionChamberRecipe#matches - Vonr
 * Improved Infinity Drill + added Apotheosis compatibility (#1668) - Quinteger
