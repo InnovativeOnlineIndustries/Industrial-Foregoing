@@ -5,7 +5,7 @@ plugins {
     id 'maven-publish'
     id 'net.neoforged.moddev' version '2.0.75'
     id "com.modrinth.minotaur" version "2.+"
-    id 'net.darkhax.curseforgegradle' version '1.1.15'
+    id 'net.darkhax.curseforgegradle' version '1.1.28'
 }
 
 version = minecraft_version + "-" + mod_version
@@ -218,6 +218,7 @@ task publishCurseForge(type: net.darkhax.curseforgegradle.TaskPublishCurseForge)
     mainFile.addGameVersion("1.21")
     mainFile.addGameVersion("1.21.1")
     mainFile.addRequirement("titanium")
+    mainFile.addEnvironment("Client", "Server")
 }
 
 tasks.modrinth.enabled = System.env["MODRINTH_TOKEN"] != null
