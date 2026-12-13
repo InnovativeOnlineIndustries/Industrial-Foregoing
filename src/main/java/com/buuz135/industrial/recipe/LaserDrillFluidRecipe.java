@@ -24,44 +24,43 @@ package com.buuz135.industrial.recipe;
 
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.recipe.data.EntityData;
-import com.buuz135.industrial.recipe.data.EntityIngredient;
 import com.buuz135.industrial.utils.Reference;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import me.desht.pneumaticcraft.common.registry.ModFluids;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
-import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
+import net.minecraft.advancements.criterion.RecipeUnlockedTrigger;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
 public class LaserDrillFluidRecipe extends DrillRecipe<SizedFluidIngredient> {
 
     public static final MapCodec<LaserDrillFluidRecipe> CODEC = RecordCodecBuilder.mapCodec(in -> in.group(
-            SizedFluidIngredient.FLAT_CODEC.fieldOf("output").forGetter(o -> o.output),
+            SizedFluidIngredient.CODEC.fieldOf("output").forGetter(o -> o.output),
             Ingredient.CODEC.fieldOf("catalyst").forGetter(o -> o.catalyst),
             EntityData.CODEC.optionalFieldOf("entity_data").forGetter(o -> o.entityData),
             LaserDrillRarity.CODEC.listOf().fieldOf("rarity").forGetter(o -> o.rarity)
     ).apply(in, LaserDrillFluidRecipe::new));
-    
+
     public LaserDrillFluidRecipe(SizedFluidIngredient output, Ingredient catalyst, Optional<EntityData> entityData, List<LaserDrillRarity> rarity) {
         super(output, catalyst, entityData, rarity);
     }
@@ -69,7 +68,7 @@ public class LaserDrillFluidRecipe extends DrillRecipe<SizedFluidIngredient> {
     public LaserDrillFluidRecipe(SizedFluidIngredient output, int color, Optional<EntityData> entityData, LaserDrillRarity... rarity) {
         super(output, color, entityData, rarity);
     }
-    
+
     public LaserDrillFluidRecipe(SizedFluidIngredient output, int color, LaserDrillRarity... rarity) {
         super(output, color, Optional.empty(), rarity);
     }
@@ -87,27 +86,28 @@ public class LaserDrillFluidRecipe extends DrillRecipe<SizedFluidIngredient> {
                         new LaserDrillRarity.BiomeRarity(new ArrayList<>(), new ArrayList<>()),
                         new LaserDrillRarity.DimensionRarity(new ArrayList<>(), new ArrayList<>()),
                         -64, 256, 8)));
-        if (ModList.get().isLoaded("pneumaticcraft")) {
+        BuiltInRegistries.FLUID.getOptional(Identifier.fromNamespaceAndPath("pneumaticcraft", "oil")).ifPresent(oil -> {
             createRecipe(output, "oil", "pneumaticcraft",
-                    new LaserDrillFluidRecipe(new SizedFluidIngredient(FluidIngredient.of(ModFluids.OIL.get()), 50), 15,
+                    new LaserDrillFluidRecipe(new SizedFluidIngredient(FluidIngredient.of(oil), 50), 15,
                             new LaserDrillRarity(
                                     new LaserDrillRarity.BiomeRarity(LaserDrillRarity.BiomeRarity.OIL, new ArrayList<>()),
                                     new LaserDrillRarity.DimensionRarity(new ArrayList<>(), new ArrayList<>()),
                                     20, 60, 8)));
-        }
+        });
     }
 
     public static void createRecipe(RecipeOutput recipeOutput, String name, String modIdCondition, LaserDrillFluidRecipe recipe) {
         var rl = generateRL(name);
+        var key = ResourceKey.create(Registries.RECIPE, rl);
         var advancementHolder = recipeOutput.advancement()
-                .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(rl))
-                .rewards(AdvancementRewards.Builder.recipe(rl))
+                .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(key))
+                .rewards(AdvancementRewards.Builder.recipe(key))
                 .requirements(AdvancementRequirements.Strategy.OR).build(rl);
-        recipeOutput.accept(rl, recipe, advancementHolder, new ModLoadedCondition(modIdCondition));
+        recipeOutput.accept(key, recipe, advancementHolder, new ModLoadedCondition(modIdCondition));
     }
 
-    public static ResourceLocation generateRL(String key) {
-        return ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "laser_drill_fluid/" + key);
+    public static Identifier generateRL(String key) {
+        return Identifier.fromNamespaceAndPath(Reference.MOD_ID, "laser_drill_fluid/" + key);
     }
 
     @Override
@@ -116,27 +116,22 @@ public class LaserDrillFluidRecipe extends DrillRecipe<SizedFluidIngredient> {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
+    public ItemStack assemble(CraftingInput craftingInput) {
         return ItemStack.EMPTY;
     }
 
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return false;
-    }
 
-    @Override
     public ItemStack getResultItem(HolderLookup.Provider provider) {
         return ItemStack.EMPTY;
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<? extends Recipe<CraftingInput>> getSerializer() {
         return ModuleCore.LASER_DRILL_FLUID_SERIALIZER.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<? extends Recipe<CraftingInput>> getType() {
         return ModuleCore.LASER_DRILL_FLUID_TYPE.get();
     }
 

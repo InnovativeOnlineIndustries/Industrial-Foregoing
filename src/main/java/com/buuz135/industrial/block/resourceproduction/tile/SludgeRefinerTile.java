@@ -26,6 +26,7 @@ import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.resourceproduction.SludgeRefinerConfig;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleResourceProduction;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IndustrialTags;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
@@ -39,8 +40,8 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import javax.annotation.Nonnull;
 import java.util.Optional;
@@ -56,11 +57,15 @@ public class SludgeRefinerTile extends IndustrialProcessingTile<SludgeRefinerTil
 
     public SludgeRefinerTile(BlockPos blockPos, BlockState blockState) {
         super(ModuleResourceProduction.SLUDGE_REFINER, 53, 40, blockPos, blockState);
-        addTank(sludge = (SidedFluidTankComponent<SludgeRefinerTile>) new SidedFluidTankComponent<SludgeRefinerTile>("sludge", SludgeRefinerConfig.maxSludgeTankSize, 31, 20, 0)
+        addTank(sludge = (SidedFluidTankComponent<SludgeRefinerTile>) new SidedFluidTankComponent<SludgeRefinerTile>("sludge", SludgeRefinerConfig.maxSludgeTankSize, 31, 20, 0) {
+                    @Override
+                    public boolean isValid(int index, FluidResource resource) {
+                        return resource.getFluid().isSame(ModuleCore.SLUDGE.getSourceFluid().get());
+                    }
+                }
                 .setColor(DyeColor.MAGENTA)
                 .setComponentHarness(this)
                 .setTankAction(FluidTankComponent.Action.FILL)
-                .setValidator(fluidStack -> fluidStack.getFluid().isSame(ModuleCore.SLUDGE.getSourceFluid().get()))
         );
         addInventory(output = (SidedInventoryComponent<SludgeRefinerTile>) new SidedInventoryComponent<SludgeRefinerTile>("output", 80, 22, 5 * 3, 1)
                 .setColor(DyeColor.ORANGE)
@@ -79,11 +84,11 @@ public class SludgeRefinerTile extends IndustrialProcessingTile<SludgeRefinerTil
     @Override
     public Runnable onFinish() {
         return () -> {
-            Optional<Holder<Item>> optionalItem = BuiltInRegistries.ITEM.getRandomElementOf(IndustrialTags.Items.SLUDGE_OUTPUT, this.level.random);
+            Optional<Holder<Item>> optionalItem = BuiltInRegistries.ITEM.getRandomElementOf(IndustrialTags.Items.SLUDGE_OUTPUT, this.level.getRandom());
             optionalItem.ifPresent(item -> {
-                if (ItemHandlerHelper.insertItem(output, new ItemStack(item), true).isEmpty()) {
-                    sludge.drainForced(500, IFluidHandler.FluidAction.EXECUTE);
-                    ItemHandlerHelper.insertItem(output, new ItemStack(item), false);
+                if (ItemUtil.insertItemReturnRemaining(output, new ItemStack(item), true, null).isEmpty()) {
+                    FluidUtils.extractForced(sludge, 500, false);
+                    ItemUtil.insertItemReturnRemaining(output, new ItemStack(item), false, null);
                 }
             });
         };

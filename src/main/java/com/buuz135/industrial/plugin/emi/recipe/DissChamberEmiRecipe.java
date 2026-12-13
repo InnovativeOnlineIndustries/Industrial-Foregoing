@@ -32,12 +32,12 @@ public class DissChamberEmiRecipe extends CustomEmiRecipe {
     private final RecipeHolder<DissolutionChamberRecipe> recipe;
 
     public DissChamberEmiRecipe(RecipeHolder<DissolutionChamberRecipe> recipe) {
-        super(recipe.id(), IFEmiPlugin.DISSOLUTION_CHAMBER_EMI_CATEGORY,
+        super(recipe.id().identifier(), IFEmiPlugin.DISSOLUTION_CHAMBER_EMI_CATEGORY,
                 combineIng(
                         fromInputDiss(recipe.value().input),
                         fromInput(recipe.value().inputFluid)
                 ),
-                fromOutputDiss(recipe.value().output.orElse(ItemStack.EMPTY), recipe.value().outputFluid.orElse(FluidStack.EMPTY)));
+                fromOutputDiss(recipe.value().getItemOutput(), recipe.value().getFluidOutput()));
         this.recipe = recipe;
     }
 

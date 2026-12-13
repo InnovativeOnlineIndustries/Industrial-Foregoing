@@ -28,11 +28,12 @@ import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleResourceProduction;
 import com.buuz135.industrial.recipe.LaserDrillFluidRecipe;
 import com.buuz135.industrial.recipe.LaserDrillRarity;
+import com.buuz135.industrial.recipe.data.EntityData;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.hrznstudio.titanium.Titanium;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
 import com.hrznstudio.titanium.api.augment.AugmentTypes;
-import com.hrznstudio.titanium.api.client.IScreenAddon;
 import com.hrznstudio.titanium.client.screen.addon.ProgressBarScreenAddon;
 import com.hrznstudio.titanium.client.screen.addon.TextScreenAddon;
 import com.hrznstudio.titanium.client.screen.addon.WidgetScreenAddon;
@@ -54,7 +55,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -64,16 +64,11 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile> implements ILaserBase<FluidLaserBaseTile> {
 
@@ -92,8 +87,7 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
         this.miningDepth = this.getBlockPos().getY();
         this.addProgressBar(work = new ProgressBarComponent<FluidLaserBaseTile>(74, 24 + 18, 0, FluidLaserBaseConfig.maxProgress) {
                     @Override
-                    @OnlyIn(Dist.CLIENT)
-                    public List<IFactory<? extends IScreenAddon>> getScreenAddons() {
+                    public List<IFactory<?>> getScreenAddons() {
                         return Collections.singletonList(() -> new ProgressBarScreenAddon<FluidLaserBaseTile>(work.getPosX(), work.getPosY(), this) {
                             @Override
                             public List<Component> getTooltipLines() {
@@ -128,7 +122,6 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
     }
 
     @Override
-    @OnlyIn(Dist.CLIENT)
     public void initClient() {
         super.initClient();
         this.addGuiAddonFactory(() -> new TextScreenAddon("", 70, 84 + 3, false) {
@@ -169,7 +162,7 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
     public void handleButtonMessage(int id, Player playerEntity, CompoundTag compound) {
         super.handleButtonMessage(id, playerEntity, compound);
         if (id == 5487) {
-            this.miningDepth = compound.getInt("MiningLevel");
+            this.miningDepth = compound.getIntOr("MiningLevel", 0);
             syncObject(this.miningDepth);
         }
     }
@@ -206,19 +199,18 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
 
                 for (var candidate : entities) {
                     if (!entityData.getData().isEmpty()) {
-                        CompoundTag data = new CompoundTag();
-                        candidate.saveWithoutId(data);
+                        CompoundTag data = EntityData.save(candidate);
                         if (!NbtUtils.compareNbt(recipe.entityData.get().getData(), data, true)) {
                             continue;
                         }
                     }
 
                     candidate.hurt(candidate.damageSources().generic(), 5);
-                    output.fillForced(recipe.output.getFluids()[0].copy(), IFluidHandler.FluidAction.EXECUTE);
+                    FluidUtils.insertForced(output, FluidUtils.ingredientStacks(recipe.output)[0].copy(), false);
                     return;
                 }
             } else {
-                output.fillForced(recipe.output.getFluids()[0].copy(), IFluidHandler.FluidAction.EXECUTE);
+                FluidUtils.insertForced(output, FluidUtils.ingredientStacks(recipe.output)[0].copy(), false);
                 return;
             }
         }
@@ -256,7 +248,7 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
     @Override
     public void loadSettings(Player player, CompoundTag tag) {
         if (tag.contains("FL_miningDepth")) {
-            this.miningDepth = tag.getInt("FL_miningDepth");
+            this.miningDepth = tag.getIntOr("FL_miningDepth", 0);
         }
         super.loadSettings(player, tag);
     }

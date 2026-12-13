@@ -1,31 +1,19 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:dissolution_chamber"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:dissolution_chamber"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "item": "minecraft:bucket"
-    },
-    "C": {
-      "tag": "c:chests/wooden"
-    },
-    "D": {
-      "tag": "c:gears/diamond"
-    },
-    "G": {
-      "tag": "c:ingots/gold"
-    },
-    "M": {
-      "tag": "industrialforegoing:machine_frame/pity"
-    },
-    "P": {
-      "tag": "c:plastics"
-    }
+    "B": "minecraft:bucket",
+    "C": "#c:chests/wooden",
+    "D": "#c:gears/diamond",
+    "G": "#c:ingots/gold",
+    "M": "#industrialforegoing:machine_frame/pity",
+    "P": "#c:plastics"
   },
   "pattern": [
     "PCP",
@@ -33,7 +21,6 @@
     "GDG"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:dissolution_chamber"
   }
 }

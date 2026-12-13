@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "industrialforegoing:item/infinity_backpack",
+      "sprite": "industrialforegoing:block/infinity_backpack"
+    }
+  ]
+}

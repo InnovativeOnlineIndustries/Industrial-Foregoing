@@ -8,15 +8,17 @@ import com.buuz135.industrial.utils.IFAttachments;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import javax.annotation.Nonnull;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-
-import javax.annotation.Nonnull;
-import java.util.ArrayList;
-import java.util.List;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 public class SimulatedHydroponicBedTile extends IndustrialWorkingTile<SimulatedHydroponicBedTile> {
 
@@ -92,12 +94,12 @@ public class SimulatedHydroponicBedTile extends IndustrialWorkingTile<SimulatedH
 
                             // Handle fractional amounts with probability
                             double fraction = amount - fullAmount;
-                            if (fraction > 0 && this.level.random.nextDouble() < fraction) {
+                            if (fraction > 0 && this.level.getRandom().nextDouble() < fraction) {
                                 ItemStack extraDrop = statStack.copy();
                                 extraDrop.setCount(1);
                                 generatedDrops.add(extraDrop);
                             }
-                        } else if (amount > 0 && this.level.random.nextDouble() < amount) {
+                        } else if (amount > 0 && this.level.getRandom().nextDouble() < amount) {
                             ItemStack drop = statStack.copy();
                             drop.setCount(1);
                             generatedDrops.add(drop);
@@ -105,7 +107,7 @@ public class SimulatedHydroponicBedTile extends IndustrialWorkingTile<SimulatedH
                     }
 
                     //ADD A RANDOM INCREASE CHANCE
-                    if (this.level.random.nextDouble() <= SimulatedHydroponicBedConfig.chanceToIncreaseExecutions) {
+                    if (this.level.getRandom().nextDouble() <= SimulatedHydroponicBedConfig.chanceToIncreaseExecutions) {
                         var boostDrops = new ArrayList<ItemStack>();
                         for (var simulationStack : simulation.getStats()) {
                             ItemStack statStack = simulationStack.stack();
@@ -118,12 +120,12 @@ public class SimulatedHydroponicBedTile extends IndustrialWorkingTile<SimulatedH
                                 boostDrops.add(drop);
 
                                 double fraction = amount - fullAmount;
-                                if (fraction > 0 && this.level.random.nextDouble() < fraction) {
+                                if (fraction > 0 && this.level.getRandom().nextDouble() < fraction) {
                                     ItemStack extraDrop = statStack.copy();
                                     extraDrop.setCount(1);
                                     boostDrops.add(extraDrop);
                                 }
-                            } else if (amount > 0 && this.level.random.nextDouble() < amount) {
+                            } else if (amount > 0 && this.level.getRandom().nextDouble() < amount) {
                                 ItemStack drop = statStack.copy();
                                 drop.setCount(1);
                                 boostDrops.add(drop);
@@ -135,7 +137,7 @@ public class SimulatedHydroponicBedTile extends IndustrialWorkingTile<SimulatedH
                     }
 
                     // Add drops to output
-                    generatedDrops.forEach(stack -> ItemHandlerHelper.insertItem(output, stack, false));
+                    generatedDrops.forEach(stack -> ItemUtil.insertItemReturnRemaining(output, stack, false, null));
                     return new WorkAction(1, SimulatedHydroponicBedConfig.powerPerOperation);
 
                 }

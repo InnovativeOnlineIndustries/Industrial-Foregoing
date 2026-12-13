@@ -26,6 +26,7 @@ import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.resourceproduction.ResourcefulFurnaceConfig;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleResourceProduction;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
@@ -35,11 +36,11 @@ import com.hrznstudio.titanium.util.RecipeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import javax.annotation.Nonnull;
 import java.util.Collection;
@@ -95,13 +96,15 @@ public class ResourcefulFurnaceTile extends IndustrialProcessingTile<Resourceful
 
     private void checkForRecipe(int slot) {
         Collection<SmeltingRecipe> recipes = RecipeUtil.getCookingRecipes(this.level);
-        this.recipes[slot] = recipes.stream().filter(furnaceRecipe -> furnaceRecipe.getIngredients().get(0).test(input.getStackInSlot(slot))).findAny().orElse(null);
+        this.recipes[slot] = recipes.stream().filter(furnaceRecipe -> furnaceRecipe.input().test(input.getStackInSlot(slot))).findAny().orElse(null);
     }
 
     @Override
     public boolean canIncrease() {
-        for (SmeltingRecipe recipe : this.recipes) {
-            if (recipe != null && ItemHandlerHelper.insertItem(output, recipe.getResultItem(this.level.registryAccess()).copy(), true).isEmpty())
+        for (int slot = 0; slot < recipes.length; slot++) {
+            var recipe = recipes[slot];
+            if (recipe != null && ItemUtil.insertItemReturnRemaining(output,
+                    recipe.assemble(new SingleRecipeInput(input.getStackInSlot(slot))), true, null).isEmpty())
                 return true;
         }
         return false;
@@ -110,14 +113,14 @@ public class ResourcefulFurnaceTile extends IndustrialProcessingTile<Resourceful
     @Override
     public Runnable onFinish() {
         return () -> {
-            for (int i = 0; i < this.recipes.length; i++) {
-                SmeltingRecipe recipe = this.recipes[i];
-                if (recipe != null && ItemHandlerHelper.insertItem(output, recipe.getResultItem(this.level.registryAccess()).copy(), true).isEmpty()) {
-                    if (ItemHandlerHelper.insertItem(output, recipe.getResultItem(this.level.registryAccess()).copy(), true).isEmpty()) {
-                        input.setStackInSlot(i, ItemStack.EMPTY);
-                        ItemHandlerHelper.insertItem(output, recipe.getResultItem(this.level.registryAccess()).copy(), false);
-                        tank.fillForced(new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), (int) (recipe.getExperience() * 20)), IFluidHandler.FluidAction.EXECUTE);
-                    }
+            for (int slot = 0; slot < recipes.length; slot++) {
+                var recipe = recipes[slot];
+                if (recipe == null) continue;
+                var result = recipe.assemble(new SingleRecipeInput(input.getStackInSlot(slot)));
+                if (ItemUtil.insertItemReturnRemaining(output, result, true, null).isEmpty()) {
+                    input.setStackInSlot(slot, ItemStack.EMPTY);
+                    ItemUtil.insertItemReturnRemaining(output, result, false, null);
+                    FluidUtils.insertForced(tank, new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), (int) (recipe.experience() * 20)), false);
                 }
             }
         };

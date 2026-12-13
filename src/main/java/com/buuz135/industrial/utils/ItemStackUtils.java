@@ -23,22 +23,36 @@
 package com.buuz135.industrial.utils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 public class ItemStackUtils {
 
-    public static ResourceLocation getOreTag(ItemStack stack) {
+    public static CompoundTag writeStack(HolderLookup.Provider provider, ItemStack stack) {
+        return (CompoundTag) ItemStack.OPTIONAL_CODEC.encodeStart(provider.createSerializationContext(NbtOps.INSTANCE), stack).getOrThrow();
+    }
+
+    public static ItemStack readStack(HolderLookup.Provider provider, CompoundTag tag) {
+        return ItemStack.OPTIONAL_CODEC.parse(provider.createSerializationContext(NbtOps.INSTANCE), tag).result().orElse(ItemStack.EMPTY);
+    }
+
+    public static Identifier getOreTag(ItemStack stack) {
         Item item = stack.getItem();
-        for (ResourceLocation resourceLocation : stack.getTags().map(TagKey::location).toList()) {
+        for (Identifier resourceLocation : stack.typeHolder().tags().map(TagKey::location).toList()) {
             if (resourceLocation.toString().startsWith("c:raw_materials/")) {
                 return resourceLocation;
             }
@@ -46,11 +60,8 @@ public class ItemStackUtils {
         return null;
     }
 
-    public static boolean isInventoryFull(ItemStackHandler handler) {
-        for (int i = 0; i < handler.getSlots(); ++i) {
-            if (handler.getStackInSlot(i).isEmpty()) return false;
-        }
-        return true;
+    public static boolean isInventoryFull(ResourceHandler<ItemResource> handler) {
+        return net.neoforged.neoforge.transfer.ResourceHandlerUtil.isFull(handler);
     }
 
     public static boolean isChorusFlower(ItemStack stack) {
@@ -58,13 +69,16 @@ public class ItemStackUtils {
     }
 
     public static boolean acceptsFluidItem(ItemStack stack) {
-        return stack.getCapability(Capabilities.FluidHandler.ITEM) != null;// && !stack.getItem().equals(ForgeModContainer.getInstance().universalBucket);
+        return !stack.isEmpty() && ItemAccess.forStack(stack).getCapability(Capabilities.Fluid.ITEM) != null;// && !stack.getItem().equals(ForgeModContainer.getInstance().universalBucket);
     }
 
 
-    @OnlyIn(Dist.CLIENT)
     public static int getColor(ItemStack stack) {
-        return ColorUtils.getColorFrom(Minecraft.getInstance().getItemRenderer().getModel(stack, Minecraft.getInstance().level, Minecraft.getInstance().player, 0).getParticleIcon());
+        var minecraft = Minecraft.getInstance();
+        var renderState = new ItemStackRenderState();
+        minecraft.getItemModelResolver().updateForTopItem(renderState, stack, ItemDisplayContext.GUI, minecraft.level, minecraft.player, 0);
+        var material = renderState.pickParticleMaterial(RandomSource.create());
+        return material == null ? -1 : ColorUtils.getColorFrom(material.sprite());
     }
 
 }

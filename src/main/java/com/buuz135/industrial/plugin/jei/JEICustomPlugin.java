@@ -21,7 +21,6 @@
  */
 package com.buuz135.industrial.plugin.jei;
 
-
 import com.buuz135.industrial.api.recipe.ore.OreFluidEntryFermenter;
 import com.buuz135.industrial.api.recipe.ore.OreFluidEntryRaw;
 import com.buuz135.industrial.api.recipe.ore.OreFluidEntrySieve;
@@ -31,79 +30,44 @@ import com.buuz135.industrial.block.resourceproduction.tile.DyeMixerTile;
 import com.buuz135.industrial.fluid.OreTitaniumFluidType;
 import com.buuz135.industrial.gui.conveyor.GuiConveyor;
 import com.buuz135.industrial.gui.transporter.GuiTransporter;
-import com.buuz135.industrial.module.ModuleAgricultureHusbandry;
-import com.buuz135.industrial.module.ModuleCore;
-import com.buuz135.industrial.module.ModuleGenerator;
-import com.buuz135.industrial.module.ModuleMisc;
-import com.buuz135.industrial.module.ModuleResourceProduction;
-import com.buuz135.industrial.module.ModuleTool;
+import com.buuz135.industrial.module.*;
 import com.buuz135.industrial.plugin.RecipeViewerHelper;
-import com.buuz135.industrial.plugin.jei.category.BioReactorRecipeCategory;
-import com.buuz135.industrial.plugin.jei.category.DissolutionChamberCategory;
-import com.buuz135.industrial.plugin.jei.category.DyeMixerCategory;
-import com.buuz135.industrial.plugin.jei.category.FermentationStationCategory;
-import com.buuz135.industrial.plugin.jei.category.FluidExtractorCategory;
-import com.buuz135.industrial.plugin.jei.category.FluidSieveCategory;
-import com.buuz135.industrial.plugin.jei.category.LaserDrillFluidCategory;
-import com.buuz135.industrial.plugin.jei.category.LaserDrillOreCategory;
-import com.buuz135.industrial.plugin.jei.category.LatexProcessingUnitCategory;
-import com.buuz135.industrial.plugin.jei.category.OreWasherCategory;
-import com.buuz135.industrial.plugin.jei.category.SewageComposterCategory;
-import com.buuz135.industrial.plugin.jei.category.SludgeRefinerCategory;
-import com.buuz135.industrial.plugin.jei.category.SporesRecreatorCategory;
-import com.buuz135.industrial.plugin.jei.category.StoneWorkCategory;
-import com.buuz135.industrial.plugin.jei.category.StoneWorkGeneratorCategory;
+import com.buuz135.industrial.plugin.jei.category.*;
 import com.buuz135.industrial.plugin.jei.generator.MycelialGeneratorCategory;
 import com.buuz135.industrial.plugin.jei.generator.MycelialGeneratorRecipe;
 import com.buuz135.industrial.plugin.jei.machineproduce.MachineProduceCategory;
 import com.buuz135.industrial.plugin.jei.machineproduce.MachineProduceWrapper;
 import com.buuz135.industrial.plugin.jei.subtype.AddonSubtypeInterpreter;
 import com.buuz135.industrial.plugin.jei.subtype.InfinitySubtypeInterpreter;
-import com.buuz135.industrial.recipe.DissolutionChamberRecipe;
-import com.buuz135.industrial.recipe.FluidExtractorRecipe;
-import com.buuz135.industrial.recipe.LaserDrillFluidRecipe;
-import com.buuz135.industrial.recipe.LaserDrillOreRecipe;
-import com.buuz135.industrial.recipe.StoneWorkGenerateRecipe;
+import com.buuz135.industrial.utils.CraftingUtils;
 import com.buuz135.industrial.utils.IFAttachments;
 import com.buuz135.industrial.utils.Reference;
 import com.hrznstudio.titanium.module.BlockWithTile;
-import com.hrznstudio.titanium.util.RecipeUtil;
 import com.hrznstudio.titanium.util.TagUtil;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
-import mezz.jei.api.registration.IGuiHandlerRegistration;
-import mezz.jei.api.registration.IModIngredientRegistration;
-import mezz.jei.api.registration.IRecipeCatalystRegistration;
-import mezz.jei.api.registration.IRecipeCategoryRegistration;
-import mezz.jei.api.registration.IRecipeRegistration;
-import mezz.jei.api.registration.ISubtypeRegistration;
+import mezz.jei.api.registration.*;
 import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.api.runtime.IRecipesGui;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static com.buuz135.industrial.plugin.RecipeViewerHelper.generateBioreactorRecipes;
@@ -249,11 +213,11 @@ public class JEICustomPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        registration.addRecipes(IndustrialRecipeTypes.FLUID_EXTRACTOR, RecipeUtil.getRecipes(Minecraft.getInstance().level, (RecipeType<FluidExtractorRecipe>) ModuleCore.FLUID_EXTRACTOR_TYPE.get()));
-        registration.addRecipes(IndustrialRecipeTypes.DISSOLUTION, RecipeUtil.getRecipes(Minecraft.getInstance().level, (RecipeType<DissolutionChamberRecipe>) ModuleCore.DISSOLUTION_TYPE.get()));
+        registration.addRecipes(IndustrialRecipeTypes.FLUID_EXTRACTOR, RecipeViewerHelper.clientRecipes().byType(ModuleCore.FLUID_EXTRACTOR_TYPE.get()).stream().map(net.minecraft.world.item.crafting.RecipeHolder::value).toList());
+        registration.addRecipes(IndustrialRecipeTypes.DISSOLUTION, RecipeViewerHelper.clientRecipes().byType(ModuleCore.DISSOLUTION_TYPE.get()).stream().map(net.minecraft.world.item.crafting.RecipeHolder::value).toList());
         registration.addRecipes(IndustrialRecipeTypes.BIOREACTOR, generateBioreactorRecipes());
-        registration.addRecipes(IndustrialRecipeTypes.LASER_ORE, RecipeUtil.getRecipes(Minecraft.getInstance().level, (RecipeType<LaserDrillOreRecipe>) ModuleCore.LASER_DRILL_TYPE.get()).stream().filter(laserDrillOreRecipe -> !laserDrillOreRecipe.output.ingredient().isEmpty()).collect(Collectors.toList()));
-        registration.addRecipes(IndustrialRecipeTypes.LASER_FLUID, RecipeUtil.getRecipes(Minecraft.getInstance().level, (RecipeType<LaserDrillFluidRecipe>) ModuleCore.LASER_DRILL_FLUID_TYPE.get()));
+        registration.addRecipes(IndustrialRecipeTypes.LASER_ORE, RecipeViewerHelper.clientRecipes().byType(ModuleCore.LASER_DRILL_TYPE.get()).stream().map(net.minecraft.world.item.crafting.RecipeHolder::value).toList().stream().filter(laserDrillOreRecipe -> !laserDrillOreRecipe.output.ingredient().isEmpty()).collect(Collectors.toList()));
+        registration.addRecipes(IndustrialRecipeTypes.LASER_FLUID, RecipeViewerHelper.clientRecipes().byType(ModuleCore.LASER_DRILL_FLUID_TYPE.get()).stream().map(net.minecraft.world.item.crafting.RecipeHolder::value).toList());
         for (int i = 0; i < IMycelialGeneratorType.TYPES.size(); i++) {
             registration.addRecipes(mycelialGeneratorCategories.get(i).getRecipeType(), IMycelialGeneratorType.TYPES.get(i).getRecipes(IFAttachments.registryAccess()).stream().sorted(Comparator.comparingInt(value -> ((MycelialGeneratorRecipe) value).getTicks() * ((MycelialGeneratorRecipe) value).getPowerTick()).reversed()).collect(Collectors.toList()));
         }
@@ -274,17 +238,17 @@ public class JEICustomPlugin implements IModPlugin {
                 )
         );
 
-        registration.addRecipes(IndustrialRecipeTypes.STONE_WORK_GENERATOR, RecipeUtil.getRecipes(Minecraft.getInstance().level, (RecipeType<StoneWorkGenerateRecipe>) ModuleCore.STONEWORK_GENERATE_TYPE.get()));
+        registration.addRecipes(IndustrialRecipeTypes.STONE_WORK_GENERATOR, RecipeViewerHelper.clientRecipes().byType(ModuleCore.STONEWORK_GENERATE_TYPE.get()).stream().map(net.minecraft.world.item.crafting.RecipeHolder::value).toList());
 
         List<OreFluidEntryRaw> washer = new ArrayList<>();
         List<OreFluidEntryFermenter> fluidEntryFermenters = new ArrayList<>();
         List<OreFluidEntrySieve> fluidSieve = new ArrayList<>();
 
-        BuiltInRegistries.ITEM.getTagNames().map(itemTagKey -> itemTagKey.location())
+        BuiltInRegistries.ITEM.getTags().map(tag -> tag.key().location())
                 .filter(resourceLocation -> resourceLocation.toString().startsWith("c:raw_materials/") && OreTitaniumFluidType.isValid(resourceLocation))
                 .forEach(resourceLocation -> {
                     TagKey<Item> tag = TagUtil.getItemTag(resourceLocation);
-                    TagKey<Item> dust = TagUtil.getItemTag(ResourceLocation.parse(resourceLocation.toString().replace("c:raw_materials/", "c:dusts/")));
+                    TagKey<Item> dust = TagUtil.getItemTag(Identifier.parse(resourceLocation.toString().replace("c:raw_materials/", "c:dusts/")));
                     washer.add(new OreFluidEntryRaw(tag, new FluidStack(ModuleCore.MEAT.getSourceFluid().get(), 100), OreTitaniumFluidType.getFluidWithTag(ModuleCore.RAW_ORE_MEAT, 100, resourceLocation)));
                     fluidEntryFermenters.add(new OreFluidEntryFermenter(OreTitaniumFluidType.getFluidWithTag(ModuleCore.RAW_ORE_MEAT, 100, resourceLocation), OreTitaniumFluidType.getFluidWithTag(ModuleCore.FERMENTED_ORE_MEAT, 200, resourceLocation)));
                     fluidSieve.add(new OreFluidEntrySieve(OreTitaniumFluidType.getFluidWithTag(ModuleCore.FERMENTED_ORE_MEAT, 100, resourceLocation), TagUtil.getItemWithPreference(dust), ItemTags.SAND));
@@ -303,7 +267,7 @@ public class JEICustomPlugin implements IModPlugin {
         }
         registration.addRecipes(DyeMixerCategory.RECIPE_TYPE, mixerRecipes);
 
-        registration.addRecipes(SporesRecreatorCategory.RECIPE_TYPE, List.of(new SporesRecreatorCategory.Recipe(Ingredient.of(Tags.Items.MUSHROOMS)), new SporesRecreatorCategory.Recipe(Ingredient.of(Items.CRIMSON_FUNGUS, Items.WARPED_FUNGUS))));
+        registration.addRecipes(SporesRecreatorCategory.RECIPE_TYPE, List.of(new SporesRecreatorCategory.Recipe(CraftingUtils.ingredient(Tags.Items.MUSHROOMS)), new SporesRecreatorCategory.Recipe(Ingredient.of(Items.CRIMSON_FUNGUS, Items.WARPED_FUNGUS))));
     }
 
 
@@ -345,7 +309,7 @@ public class JEICustomPlugin implements IModPlugin {
     }
 
     @Override
-    public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "default");
+    public Identifier getPluginUid() {
+        return Identifier.fromNamespaceAndPath(Reference.MOD_ID, "default");
     }
 }

@@ -36,6 +36,7 @@ import com.buuz135.industrial.module.ModuleTransportStorage;
 import com.buuz135.industrial.proxy.block.filter.IFilter;
 import com.buuz135.industrial.proxy.block.filter.ItemStackFilter;
 import com.buuz135.industrial.utils.IFAttachments;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.buuz135.industrial.utils.Reference;
 import com.google.common.collect.ImmutableSet;
 import com.hrznstudio.titanium.recipe.generator.TitaniumShapedRecipeBuilder;
@@ -45,12 +46,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -86,7 +86,7 @@ public class ConveyorBouncingUpgrade extends ConveyorUpgrade {
         super.handleEntity(entity);
         if (whitelist != filter.matches(entity)) return;
         Direction direction = this.getContainer().getBlockWorld().getBlockState(this.getContainer().getBlockPosition()).getValue(ConveyorBlock.FACING);
-        Vec3 vec3d = new Vec3(velocityHorizontal * direction.getNormal().getX(), velocityVertical, velocityHorizontal * direction.getNormal().getZ());
+        Vec3 vec3d = new Vec3(velocityHorizontal * direction.getUnitVec3i().getX(), velocityVertical, velocityHorizontal * direction.getUnitVec3i().getZ());
         double x = vec3d.x;
         double y = vec3d.y;
         double z = vec3d.z;
@@ -118,10 +118,10 @@ public class ConveyorBouncingUpgrade extends ConveyorUpgrade {
     @Override
     public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
         super.deserializeNBT(provider, nbt);
-        if (nbt.contains("Filter")) filter.deserializeNBT(provider, nbt.getCompound("Filter"));
-        whitelist = nbt.getBoolean("Whitelist");
-        velocityHorizontal = nbt.getDouble("VelocityHorizontal");
-        velocityVertical = nbt.getDouble("VelocityVertical");
+        if (nbt.contains("Filter")) filter.deserializeNBT(provider, nbt.getCompoundOrEmpty("Filter"));
+        whitelist = nbt.getBooleanOr("Whitelist", false);
+        velocityHorizontal = nbt.getDoubleOr("VelocityHorizontal", 0.0);
+        velocityVertical = nbt.getDoubleOr("VelocityVertical", 0.0);
     }
 
     @Override
@@ -138,7 +138,7 @@ public class ConveyorBouncingUpgrade extends ConveyorUpgrade {
     public void handleButtonInteraction(int buttonId, CompoundTag compound) {
         super.handleButtonInteraction(buttonId, compound);
         if (buttonId >= 0 && buttonId < filter.getFilter().length) {
-            this.filter.setFilter(buttonId, ItemStack.parseOptional(IFAttachments.registryAccess(), compound));
+            this.filter.setFilter(buttonId, ItemStackUtils.readStack(IFAttachments.registryAccess(), compound));
             this.getContainer().requestSync();
         }
         if (buttonId == 10) {
@@ -172,7 +172,7 @@ public class ConveyorBouncingUpgrade extends ConveyorUpgrade {
                 return ConveyorBouncingUpgrade.this.filter;
             }
         });
-        ResourceLocation res = ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/machines.png");
+        Identifier res = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/machines.png");
         componentList.add(new TexturedStateButtonGuiComponent(10, 80, 19, 18, 18,
                 new StateButtonInfo(0, res, 1, 214, new String[]{"whitelist"}),
                 new StateButtonInfo(1, res, 20, 214, new String[]{"blacklist"})) {
@@ -237,23 +237,23 @@ public class ConveyorBouncingUpgrade extends ConveyorUpgrade {
         }
 
         @Override
-        public Set<ResourceLocation> getTextures() {
-            return ImmutableSet.of(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_bouncing_upgrade_north"),
-                    ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_bouncing_upgrade_east"),
-                    ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_bouncing_upgrade_west"),
-                    ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_bouncing_upgrade_south"));
+        public Set<Identifier> getTextures() {
+            return ImmutableSet.of(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_bouncing_upgrade_north"),
+                    Identifier.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_bouncing_upgrade_east"),
+                    Identifier.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_bouncing_upgrade_west"),
+                    Identifier.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_bouncing_upgrade_south"));
         }
 
         @Override
         @Nonnull
-        public ResourceLocation getModel(Direction upgradeSide, Direction conveyorFacing) {
-            return ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_upgrade_bouncing_" + conveyorFacing.getSerializedName().toLowerCase(Locale.ROOT));
+        public Identifier getModel(Direction upgradeSide, Direction conveyorFacing) {
+            return Identifier.fromNamespaceAndPath(Reference.MOD_ID, "block/conveyor_upgrade_bouncing_" + conveyorFacing.getSerializedName().toLowerCase(Locale.ROOT));
         }
 
         @Nonnull
         @Override
-        public ResourceLocation getItemModel() {
-            return ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "conveyor_bouncing_upgrade");
+        public Identifier getItemModel() {
+            return Identifier.fromNamespaceAndPath(Reference.MOD_ID, "conveyor_bouncing_upgrade");
         }
 
         @Nonnull

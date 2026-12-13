@@ -21,50 +21,41 @@
  */
 package com.buuz135.industrial.proxy.client.render;
 
-import com.buuz135.industrial.api.transporter.TransporterType;
 import com.buuz135.industrial.api.transporter.TransporterTypeFactory;
 import com.buuz135.industrial.block.transportstorage.tile.TransporterTile;
+import com.buuz135.industrial.block.transportstorage.transporter.TransporterFluidType;
 import com.buuz135.industrial.block.transportstorage.transporter.TransporterItemType;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
-public class TransporterTESR implements BlockEntityRenderer<TransporterTile> {
+public class TransporterTESR implements BlockEntityRenderer<TransporterTile, TransporterTESR.State> {
 
-    public static ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("industrialforegoing", "textures/block/transporters/particle.png");
+    public static Identifier TEXTURE = Identifier.fromNamespaceAndPath("industrialforegoing", "textures/block/transporters/particle.png");
 
-    public static RenderType TYPE = createRenderType();
+    private static final RenderType TYPE = RenderTypes.text(TEXTURE);
 
     public TransporterTESR(BlockEntityRendererProvider.Context context) {
-    }
-
-    public static RenderType createRenderType() {
-        RenderType.CompositeState state = RenderType.CompositeState.builder()
-                .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
-                .setTextureState(new RenderStateShard.TextureStateShard(TEXTURE, false, false))
-                .setTransparencyState(new RenderStateShard.TransparencyStateShard("translucent_transparency", () -> {
-                    RenderSystem.enableBlend();
-                    RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE);
-                }, () -> {
-                    RenderSystem.disableBlend();
-                    RenderSystem.defaultBlendFunc();
-                })).createCompositeState(true);
-        return RenderType.create("transporter_render", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, false, false, state);
     }
 
     public static Vector3f getPath(Direction from, Direction to, double step, float partialTicks) {
@@ -117,22 +108,73 @@ public class TransporterTESR implements BlockEntityRenderer<TransporterTile> {
     }
 
     @Override
-    public void render(TransporterTile tile, float partialTicks, PoseStack stack, MultiBufferSource buffer, int combinedLightIn, int combinedOverlayIn) {
-        Map<Direction, TransporterType> transporters = tile.getTransporterTypeMap();
-        for (Direction direction : transporters.keySet()) {
-            if (transporters.get(direction).getAction() == TransporterTypeFactory.TransporterAction.EXTRACT) {
-                for (Direction other : transporters.keySet()) {
-                    if (direction == other || !transporters.get(direction).getFactory().getName().equals(transporters.get(other).getFactory().getName()) || transporters.get(other).getAction() == TransporterTypeFactory.TransporterAction.EXTRACT)
-                        continue;
-                    for (int i = -1; i < TransporterItemType.QUEUE_SIZE; ++i) {
-                        stack.pushPose();
-                        Vector3f pos = getPath(direction, other, i + partialTicks, partialTicks);
-                        stack.translate(pos.x(), pos.y(), pos.z());
-                        transporters.get(other).renderTransfer(pos, direction, i + 1, stack, combinedOverlayIn, buffer, partialTicks, tile.getLevel());
-                        stack.popPose();
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(TransporterTile tile, State state, float partialTick, Vec3 cameraPosition,
+                                   ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(tile, state, partialTick, cameraPosition, breakProgress);
+        state.transfers.clear();
+        var transporters = tile.getTransporterTypeMap();
+        for (var entry : transporters.entrySet()) {
+            var from = entry.getKey();
+            var source = entry.getValue();
+            if (source.getAction() != TransporterTypeFactory.TransporterAction.EXTRACT) continue;
+            for (var destination : transporters.entrySet()) {
+                var to = destination.getKey();
+                var target = destination.getValue();
+                if (from == to || target.getAction() != TransporterTypeFactory.TransporterAction.INSERT
+                        || target.getFactory() != source.getFactory()) continue;
+                for (int step = 0; step < TransporterItemType.QUEUE_SIZE; step++) {
+                    var position = getPath(from, to, step - 1 + partialTick, partialTick);
+                    int color = ARGB.linearLerp(step / (float) TransporterItemType.QUEUE_SIZE, 0xFF00FFFF, 0xFF6800FF);
+                    if (target instanceof TransporterItemType items) {
+                        var stack = items.getTransferredItem(from, step);
+                        if (stack.isEmpty()) {
+                            state.transfers.add(new Transfer(position, null, color, 0.02F));
+                        } else {
+                            var item = new ItemStackRenderState();
+                            Minecraft.getInstance().getItemModelResolver().updateForTopItem(item, stack, ItemDisplayContext.NONE, tile.getLevel(), null, 0);
+                            state.transfers.add(new Transfer(position, item, -1, 0.1F));
+                        }
+                    } else if (target instanceof TransporterFluidType fluids) {
+                        var fluid = fluids.getTransferredFluid(from, step);
+                        state.transfers.add(new Transfer(position, null, fluid.isEmpty() ? color : FluidUtils.getFluidColor(fluid),
+                                fluid.isEmpty() ? 0.02F : 0.065F));
                     }
                 }
             }
         }
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        for (var transfer : state.transfers) {
+            pose.pushPose();
+            pose.translate(transfer.position.x, transfer.position.y, transfer.position.z);
+            pose.scale(transfer.scale, transfer.scale, transfer.scale);
+            if (transfer.item != null) {
+                transfer.item.submit(pose, collector, 0xF000F0, OverlayTexture.NO_OVERLAY, 0);
+            } else {
+                pose.mulPose(camera.orientation);
+                int color = ARGB.opaque(transfer.color);
+                collector.submitCustomGeometry(pose, TYPE, (transform, buffer) -> {
+                    buffer.addVertex(transform, -0.5F, -0.5F, 0).setColor(color).setUv(0, 1).setLight(0xF000F0);
+                    buffer.addVertex(transform, 0.5F, -0.5F, 0).setColor(color).setUv(1, 1).setLight(0xF000F0);
+                    buffer.addVertex(transform, 0.5F, 0.5F, 0).setColor(color).setUv(1, 0).setLight(0xF000F0);
+                    buffer.addVertex(transform, -0.5F, 0.5F, 0).setColor(color).setUv(0, 0).setLight(0xF000F0);
+                });
+            }
+            pose.popPose();
+        }
+    }
+
+    public static class State extends BlockEntityRenderState {
+        private final List<Transfer> transfers = new ArrayList<>();
+    }
+
+    private record Transfer(Vector3f position, ItemStackRenderState item, int color, float scale) {
     }
 }

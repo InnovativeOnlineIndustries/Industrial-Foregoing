@@ -40,19 +40,15 @@ public class PlungerPlayerHitMessage extends Message {
     }
 
     @Override
-    protected void handleMessage(IPayloadContext context) {
+    protected void handleServerMessage(IPayloadContext context) {
+    }
+
+    @Override
+    public void handleClientMessage(IPayloadContext context) {
         context.enqueueWork(() -> {
-            int amount = InfinityLauncherProjectileArmorLayer.PROJECTILE_AMOUNT.computeIfAbsent(entity.toString(), s -> 0);
-            InfinityLauncherProjectileArmorLayer.PROJECTILE_AMOUNT.put(entity.toString(), amount + 1);
-            new Thread(() -> {
-                try {
-                    Thread.sleep(20 * 1000);
-                    int amountFuture = InfinityLauncherProjectileArmorLayer.PROJECTILE_AMOUNT.computeIfAbsent(entity.toString(), s -> 0);
-                    InfinityLauncherProjectileArmorLayer.PROJECTILE_AMOUNT.put(entity.toString(), Math.max(0, amountFuture - 1));
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }).start();
+            InfinityLauncherProjectileArmorLayer.PROJECTILE_AMOUNT.merge(entity, 1, Integer::sum);
+            java.util.concurrent.CompletableFuture.delayedExecutor(20, java.util.concurrent.TimeUnit.SECONDS).execute(() ->
+                    InfinityLauncherProjectileArmorLayer.PROJECTILE_AMOUNT.computeIfPresent(entity, (id, count) -> count <= 1 ? null : count - 1));
         });
     }
 

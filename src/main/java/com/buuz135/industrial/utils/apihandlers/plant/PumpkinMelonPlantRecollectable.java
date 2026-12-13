@@ -24,6 +24,10 @@ package com.buuz135.industrial.utils.apihandlers.plant;
 
 import com.buuz135.industrial.api.plant.PlantRecollectable;
 import com.buuz135.industrial.utils.BlockUtils;
+
+import java.util.Arrays;
+import java.util.List;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
@@ -32,9 +36,6 @@ import net.minecraft.world.level.block.AttachedStemBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PumpkinBlock;
 import net.minecraft.world.level.block.state.BlockState;
-
-import java.util.Arrays;
-import java.util.List;
 
 public class PumpkinMelonPlantRecollectable extends PlantRecollectable {
 
@@ -73,7 +74,7 @@ public class PumpkinMelonPlantRecollectable extends PlantRecollectable {
     @Override
     public ItemStack getSeedDrop(Level world, BlockPos pos, BlockState blockState) {
         if (blockState.getBlock() instanceof AttachedStemBlock) {
-            return blockState.getBlock().getCloneItemStack(world, pos, blockState);
+            return blockState.getBlock().getCloneItemStack(world, pos, blockState, false, null);
         }
         return super.getSeedDrop(world, pos, blockState);
     }

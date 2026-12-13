@@ -22,12 +22,15 @@
 
 package com.buuz135.industrial.fluid;
 
+import javax.annotation.Nonnull;
+import javax.annotation.ParametersAreNonnullByDefault;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -39,9 +42,6 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.fluids.FluidType;
-
-import javax.annotation.Nonnull;
-import javax.annotation.ParametersAreNonnullByDefault;
 
 public class OreFluid extends FlowingFluid {
 
@@ -64,12 +64,7 @@ public class OreFluid extends FlowingFluid {
     }
 
     @Override
-    public boolean canConvertToSource(FluidState state, Level level, BlockPos pos) {
-        return false;
-    }
-
-    @Override
-    protected boolean canConvertToSource(Level p_256009_) {
+    protected boolean canConvertToSource(ServerLevel level) {
         return false;
     }
 

@@ -1,48 +1,26 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:speed_addon_tier_1"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:speed_addon_tier_1"
     }
   ],
   "type": "industrialforegoing:dissolution_chamber",
   "input": [
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:glass_pane"
-    },
-    {
-      "item": "minecraft:glass_pane"
-    },
-    {
-      "tag": "c:gears/gold"
-    },
-    {
-      "tag": "c:gears/gold"
-    },
-    {
-      "item": "minecraft:sugar"
-    },
-    {
-      "item": "minecraft:sugar"
-    }
+    "minecraft:redstone",
+    "minecraft:redstone",
+    "minecraft:glass_pane",
+    "minecraft:glass_pane",
+    "#c:gears/gold",
+    "#c:gears/gold",
+    "minecraft:sugar",
+    "minecraft:sugar"
   ],
   "inputFluid": {
     "amount": 1000,
-    "fluid": "industrialforegoing:latex"
+    "ingredient": "industrialforegoing:latex"
   },
   "output": {
-    "components": {
-      "titanium:augments": {
-        "Speed": 2.0
-      }
-    },
-    "count": 1,
     "id": "industrialforegoing:speed_addon_tier_1"
   },
   "processingTime": 200

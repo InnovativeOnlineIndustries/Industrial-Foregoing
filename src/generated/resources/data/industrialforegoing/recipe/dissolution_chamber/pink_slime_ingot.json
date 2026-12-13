@@ -1,31 +1,22 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:pink_slime_ingot"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:pink_slime_ingot"
     }
   ],
   "type": "industrialforegoing:dissolution_chamber",
   "input": [
-    {
-      "tag": "c:ingots/iron"
-    },
-    {
-      "tag": "c:ingots/iron"
-    },
-    {
-      "tag": "c:ingots/gold"
-    },
-    {
-      "tag": "c:ingots/gold"
-    }
+    "#c:ingots/iron",
+    "#c:ingots/iron",
+    "#c:ingots/gold",
+    "#c:ingots/gold"
   ],
   "inputFluid": {
     "amount": 1000,
-    "fluid": "industrialforegoing:pink_slime"
+    "ingredient": "industrialforegoing:pink_slime"
   },
   "output": {
-    "count": 1,
     "id": "industrialforegoing:pink_slime_ingot"
   },
   "processingTime": 300

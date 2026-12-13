@@ -37,9 +37,7 @@ import com.buuz135.industrial.utils.IFAttachments;
 import com.buuz135.industrial.utils.IFFakePlayer;
 import com.buuz135.industrial.utils.Reference;
 import com.buuz135.industrial.utils.data.IndustrialBlockstateProvider;
-import com.buuz135.industrial.utils.data.IndustrialModelProvider;
 import com.hrznstudio.titanium.datagenerator.loot.TitaniumLootTableProvider;
-import com.hrznstudio.titanium.datagenerator.model.BlockItemModelGeneratorProvider;
 import com.hrznstudio.titanium.event.handler.EventManager;
 import com.hrznstudio.titanium.module.ModuleController;
 import com.hrznstudio.titanium.network.NetworkHandler;
@@ -47,21 +45,27 @@ import com.hrznstudio.titanium.network.locator.PlayerInventoryFinder;
 import com.hrznstudio.titanium.reward.Reward;
 import com.hrznstudio.titanium.reward.RewardGiver;
 import com.hrznstudio.titanium.reward.RewardManager;
+
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.util.*;
+import java.util.stream.Collectors;
+
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
@@ -71,20 +75,18 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.Lazy;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforgespi.language.IModInfo;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-
-import java.net.MalformedURLException;
-import java.net.URL;
-import java.util.*;
-import java.util.stream.Collectors;
 
 @Mod(Reference.MOD_ID)
 public class IndustrialForegoing extends ModuleController {
@@ -111,9 +113,8 @@ public class IndustrialForegoing extends ModuleController {
         proxy = new CommonProxy();
         if (dist.isClient()) {
             EventManager.mod(FMLClientSetupEvent.class).process(fmlClientSetupEvent -> fmlClientSetupEvent.enqueueWork(() -> new ClientProxy().run())).subscribe();
-            EventManager.mod(ModelEvent.RegisterAdditional.class).process(modelRegistryEvent -> {
-                modelRegistryEvent.register(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "block/catears"), "standalone"));
-                modelRegistryEvent.register(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "item/clean_hydroponic_simulation_processor"), "standalone"));
+            EventManager.mod(ModelEvent.RegisterStandalone.class).process(event -> {
+                event.register(ClientProxy.CAT_EARS_MODEL, SimpleUnbakedStandaloneModel.blockStateModel(ClientProxy.CAT_EARS_MODEL_ID));
             }).subscribe();
             this.initClient();
         }
@@ -127,12 +128,17 @@ public class IndustrialForegoing extends ModuleController {
         })).subscribe();*/
         RewardGiver giver = RewardManager.get().getGiver(UUID.fromString("d28b7061-fb92-4064-90fb-7e02b95a72a6"), "Buuz135");
         try {
-            CAT_EARS = new Reward(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "cat_ears"), new URL("https://raw.githubusercontent.com/Buuz135/Industrial-Foregoing/master/contributors.json"), () -> iDist -> {
+            CAT_EARS = new Reward(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "cat_ears"), new URL("https://raw.githubusercontent.com/Buuz135/Industrial-Foregoing/master/contributors.json"), () -> iDist -> {
             }, new String[]{"normal", "cat", "spooky", "snowy"});
             giver.addReward(CAT_EARS);
         } catch (MalformedURLException e) {
             LOGGER.catching(e);
         }
+
+        EventManager.forge(OnDatapackSyncEvent.class).process(event -> event.sendRecipes(
+                ModuleCore.DISSOLUTION_TYPE.get(), ModuleCore.FLUID_EXTRACTOR_TYPE.get(), ModuleCore.LASER_DRILL_TYPE.get(),
+                ModuleCore.LASER_DRILL_FLUID_TYPE.get(), ModuleCore.STONEWORK_GENERATE_TYPE.get(), ModuleCore.CRUSHER_TYPE.get(),
+                RecipeType.CRAFTING, RecipeType.SMELTING)).subscribe();
 
         LaserDrillRarity.init();
         PlayerInventoryFinder.init();
@@ -159,7 +165,7 @@ public class IndustrialForegoing extends ModuleController {
 
     public static FakePlayer getFakePlayer(Level world, BlockPos pos, String uuid) {
         FakePlayer player = getFakePlayer(world, uuid);
-        if (player != null) player.absMoveTo(pos.getX(), pos.getY(), pos.getZ(), 90, 90);
+        if (player != null) player.absSnapTo(pos.getX(), pos.getY(), pos.getZ(), 90, 90);
         return player;
     }
 
@@ -176,20 +182,21 @@ public class IndustrialForegoing extends ModuleController {
                         .stream()
                         .filter(block -> !block.getClass().equals(LiquidBlock.class))
                         .filter(basicBlock -> Optional.ofNullable(BuiltInRegistries.BLOCK.getKey(basicBlock))
-                                .map(ResourceLocation::getNamespace)
+                                .map(Identifier::getNamespace)
                                 .filter(Reference.MOD_ID::equalsIgnoreCase)
                                 .isPresent())
                         .collect(Collectors.toList())
         );
-        var blockProvider = new IndustrialTagsProvider.Blocks(event.getGenerator(),event.getLookupProvider() ,Reference.MOD_ID, event.getExistingFileHelper());
+        var blockProvider = new IndustrialTagsProvider.Blocks(event.getGenerator(), event.getLookupProvider(), Reference.MOD_ID);
         event.getGenerator().addProvider(true, blockProvider);
-        event.getGenerator().addProvider(true, new IndustrialTagsProvider.Items(event.getGenerator(),event.getLookupProvider(), blockProvider.contentsGetter(), Reference.MOD_ID, event.getExistingFileHelper()));
-        event.getGenerator().addProvider(true, new IndustrialRecipeProvider(event.getGenerator(), blocksToProcess, event.getLookupProvider()));
+        event.getGenerator().addProvider(true, new IndustrialTagsProvider.Items(event.getGenerator(), event.getLookupProvider(), Reference.MOD_ID));
+        event.getGenerator().addProvider(true, IndustrialRecipeProvider.runner(event.getGenerator().getPackOutput(),
+                event.getLookupProvider(), blocksToProcess, event.getResourceManager(PackType.SERVER_DATA)));
         //event.getGenerator().addProvider(true, new IndustrialSerializableProvider(event.getGenerator(), Reference.MOD_ID));
         event.getGenerator().addProvider(true, new TitaniumLootTableProvider(event.getGenerator(), blocksToProcess, event.getLookupProvider()));
-        event.getGenerator().addProvider(true, new BlockItemModelGeneratorProvider(event.getGenerator(), Reference.MOD_ID, blocksToProcess));
-        event.getGenerator().addProvider(true, new IndustrialBlockstateProvider(event.getGenerator(), event.getExistingFileHelper(), blocksToProcess));
-        event.getGenerator().addProvider(true, new IndustrialModelProvider(event.getGenerator(), event.getExistingFileHelper()));
+        if (event instanceof GatherDataEvent.Client) {
+            event.getGenerator().addProvider(true, new IndustrialBlockstateProvider(event.getGenerator().getPackOutput(), blocksToProcess));
+        }
     }
 
     @Override
@@ -214,23 +221,18 @@ public class IndustrialForegoing extends ModuleController {
         this.addCreativeTab("tool", () ->  new ItemStack(ModuleTool.INFINITY_DRILL.get()), Reference.MOD_ID + "_tool", ModuleTool.TAB_TOOL);
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void initClient() {
         EventManager.mod(RegisterMenuScreensEvent.class).process(registerMenuScreensEvent -> {
             registerMenuScreensEvent.register((MenuType<? extends ContainerTransporter>) ContainerTransporter.TYPE.get(), GuiTransporter::new);
             registerMenuScreensEvent.register((MenuType<? extends ContainerConveyor>) ContainerConveyor.TYPE.get(), GuiConveyor::new);
         }).subscribe();
-        EventManager.mod(ModelEvent.BakingCompleted.class).process(event -> {
-            ClientProxy.ears_baked = event.getModels().get(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "block/catears"), "standalone"));
-            ClientProxy.HYDROPONIC_SIM_PROCESSOR = event.getModels().get(new ModelResourceLocation(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "item/clean_hydroponic_simulation_processor"), "standalone"));
-        }).subscribe();
-        ClientProxy.OPEN_BACKPACK = new KeyMapping("key.industrialforegoing.backpack.desc", -1, "key.industrialforegoing.category");
+        ClientProxy.OPEN_BACKPACK = new KeyMapping("key.industrialforegoing.backpack.desc", -1, KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "category")));
         EventManager.mod(RegisterKeyMappingsEvent.class).process(event -> {
             event.register(ClientProxy.OPEN_BACKPACK);
         }).subscribe();
         EventManager.forge(ClientTickEvent.Post.class).process(event -> {
             if (ClientProxy.OPEN_BACKPACK.consumeClick()) {
-                IndustrialForegoing.NETWORK.sendToServer(new BackpackOpenMessage(Screen.hasControlDown()));
+                IndustrialForegoing.NETWORK.sendToServer(new BackpackOpenMessage(Minecraft.getInstance().hasControlDown()));
             }
         }).subscribe();
     }

@@ -3,7 +3,6 @@
   "lavaConsume": 300,
   "lavaNeed": 300,
   "output": {
-    "count": 1,
     "id": "minecraft:andesite"
   },
   "waterConsume": 300,

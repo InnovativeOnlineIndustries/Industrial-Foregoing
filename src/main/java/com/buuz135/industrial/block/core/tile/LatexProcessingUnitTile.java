@@ -25,6 +25,7 @@ package com.buuz135.industrial.block.core.tile;
 import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.core.LatexProcessingUnitConfig;
 import com.buuz135.industrial.module.ModuleCore;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
@@ -34,8 +35,8 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import javax.annotation.Nonnull;
 
@@ -53,14 +54,22 @@ public class LatexProcessingUnitTile extends IndustrialProcessingTile<LatexProce
 
     public LatexProcessingUnitTile(BlockPos blockPos, BlockState blockState) {
         super(ModuleCore.LATEX_PROCESSING, 48 + 25, 40, blockPos, blockState);
-        this.addTank(latex = (SidedFluidTankComponent<LatexProcessingUnitTile>) new SidedFluidTankComponent<LatexProcessingUnitTile>("latex", LatexProcessingUnitConfig.maxLatexTankSize, 29, 20, 0).
+        this.addTank(latex = (SidedFluidTankComponent<LatexProcessingUnitTile>) new SidedFluidTankComponent<LatexProcessingUnitTile>("latex", LatexProcessingUnitConfig.maxLatexTankSize, 29, 20, 0) {
+            @Override
+            public boolean isValid(int index, FluidResource resource) {
+                return resource.getFluid().isSame(ModuleCore.LATEX.getSourceFluid().get());
+            }
+        }.
                 setColor(DyeColor.LIGHT_GRAY).
-                setComponentHarness(this).
-                setValidator(fluidStack -> fluidStack.getFluid().isSame(ModuleCore.LATEX.getSourceFluid().get())));
-        this.addTank(water = (SidedFluidTankComponent<LatexProcessingUnitTile>) new SidedFluidTankComponent<LatexProcessingUnitTile>("water", LatexProcessingUnitConfig.maxWaterTankSize, 30 + 18, 20, 1).
+                setComponentHarness(this));
+        this.addTank(water = (SidedFluidTankComponent<LatexProcessingUnitTile>) new SidedFluidTankComponent<LatexProcessingUnitTile>("water", LatexProcessingUnitConfig.maxWaterTankSize, 30 + 18, 20, 1) {
+            @Override
+            public boolean isValid(int index, FluidResource resource) {
+                return resource.getFluid().isSame(Fluids.WATER);
+            }
+        }.
                 setColor(DyeColor.BLUE).
-                setComponentHarness(this).
-                setValidator(fluidStack -> fluidStack.getFluid().isSame(Fluids.WATER)));
+                setComponentHarness(this));
         this.addInventory(output = (SidedInventoryComponent<LatexProcessingUnitTile>) new SidedInventoryComponent<LatexProcessingUnitTile>("output", 70 + 34, 22, 9, 2).
                 setColor(DyeColor.ORANGE).
                 setRange(3, 3).
@@ -69,15 +78,15 @@ public class LatexProcessingUnitTile extends IndustrialProcessingTile<LatexProce
 
     @Override
     public boolean canIncrease() {
-        return latex.getFluidAmount() >= AMOUNT_LATEX && water.getFluidAmount() >= AMOUNT_WATER && ItemHandlerHelper.insertItem(output, new ItemStack(ModuleCore.DRY_RUBBER.get()), true).isEmpty();
+        return latex.getFluidAmount() >= AMOUNT_LATEX && water.getFluidAmount() >= AMOUNT_WATER && ItemUtil.insertItemReturnRemaining(output, new ItemStack(ModuleCore.DRY_RUBBER.get()), true, null).isEmpty();
     }
 
     @Override
     public Runnable onFinish() {
         return () -> {
-            latex.drain(AMOUNT_LATEX, IFluidHandler.FluidAction.EXECUTE);
-            water.drain(AMOUNT_WATER, IFluidHandler.FluidAction.EXECUTE);
-            ItemHandlerHelper.insertItem(output, new ItemStack(ModuleCore.DRY_RUBBER.get()), false);
+            FluidUtils.extractForced(latex, AMOUNT_LATEX, false);
+            FluidUtils.extractForced(water, AMOUNT_WATER, false);
+            ItemUtil.insertItemReturnRemaining(output, new ItemStack(ModuleCore.DRY_RUBBER.get()), false, null);
         };
     }
 

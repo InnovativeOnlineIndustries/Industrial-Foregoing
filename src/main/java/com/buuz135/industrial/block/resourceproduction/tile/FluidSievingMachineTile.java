@@ -26,6 +26,7 @@ import com.buuz135.industrial.config.machine.resourceproduction.FluidSievingMach
 import com.buuz135.industrial.fluid.OreTitaniumFluidType;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleResourceProduction;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
@@ -40,8 +41,9 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import javax.annotation.Nonnull;
 import java.util.Collections;
@@ -59,8 +61,13 @@ public class FluidSievingMachineTile extends IndustrialProcessingTile<FluidSievi
     public FluidSievingMachineTile(BlockPos blockPos, BlockState blockState) {
         super(ModuleResourceProduction.FLUID_SIEVING_MACHINE, 106, 40, blockPos, blockState);
         addTank(this.input = (SidedFluidTankComponent<FluidSievingMachineTile>) new SidedFluidTankComponent<FluidSievingMachineTile>("input", FluidSievingMachineConfig.maxTankSize, 35, 20, 0) {
-                    @Override
-                    protected void onContentsChanged() {
+            @Override
+            public boolean isValid(int index, FluidResource resource) {
+                return resource.getFluid().isSame(ModuleCore.FERMENTED_ORE_MEAT.getSourceFluid());
+            }
+
+            @Override
+            protected void onContentsChanged(int index, FluidStack previousContents) {
                         syncObject(FluidSievingMachineTile.this.input);
                     }
 
@@ -71,7 +78,6 @@ public class FluidSievingMachineTile extends IndustrialProcessingTile<FluidSievi
                 }
                         .setColor(DyeColor.BROWN)
                         .setTankAction(FluidTankComponent.Action.FILL)
-                        .setValidator(stack -> stack.getFluid().isSame(ModuleCore.FERMENTED_ORE_MEAT.getSourceFluid()))
         );
         addInventory(this.sand = (SidedInventoryComponent<FluidSievingMachineTile>) new SidedInventoryComponent<FluidSievingMachineTile>("sand", 60, 31, 4, 1)
                 .setColor(DyeColor.YELLOW)
@@ -91,7 +97,7 @@ public class FluidSievingMachineTile extends IndustrialProcessingTile<FluidSievi
 
     @Override
     public boolean canIncrease() {
-        return this.input.getFluidAmount() >= 100 && !InventoryUtil.getStacks(this.sand).isEmpty() && ItemHandlerHelper.insertItem(this.output, OreTitaniumFluidType.getOutputDust(this.input.getFluid()), true).isEmpty();
+        return this.input.getFluidAmount() >= 100 && !InventoryUtil.getStacks(this.sand).isEmpty() && ItemUtil.insertItemReturnRemaining(this.output, OreTitaniumFluidType.getOutputDust(this.input.getFluid()), true, null).isEmpty();
     }
 
     @Override
@@ -104,8 +110,8 @@ public class FluidSievingMachineTile extends IndustrialProcessingTile<FluidSievi
                 }
             }
             ItemStack output = OreTitaniumFluidType.getOutputDust(this.input.getFluid());
-            ItemHandlerHelper.insertItem(this.output, output, false);
-            this.input.drainForced(100, IFluidHandler.FluidAction.EXECUTE);
+            ItemUtil.insertItemReturnRemaining(this.output, output, false, null);
+            FluidUtils.extractForced(this.input, 100, false);
         };
     }
 

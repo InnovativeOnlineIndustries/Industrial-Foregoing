@@ -26,16 +26,17 @@ import com.hrznstudio.titanium.api.client.AssetTypes;
 import com.hrznstudio.titanium.client.screen.addon.BasicScreenAddon;
 import com.hrznstudio.titanium.client.screen.asset.IAssetProvider;
 import com.hrznstudio.titanium.util.AssetUtil;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 public abstract class BigItemGuiAddon extends BasicScreenAddon {
 
@@ -58,22 +59,22 @@ public abstract class BigItemGuiAddon extends BasicScreenAddon {
 
 
     @Override
-    public void drawBackgroundLayer(GuiGraphics guiGraphics, Screen screen, IAssetProvider provider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
+    public void drawBackgroundLayer(GuiGraphicsExtractor guiGraphics, Screen screen, IAssetProvider provider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
         AssetUtil.drawAsset(guiGraphics, screen, provider.getAsset(AssetTypes.ITEM_BACKGROUND), guiX + getPosX(), guiY + getPosY());
         //RenderSystem.setupGui3DDiffuseLighting();
-        guiGraphics.renderItem(getItemStack().copyWithCount(1), guiX + getPosX() + 1, guiY + getPosY() + 1);
+        guiGraphics.item(getItemStack().copyWithCount(1), guiX + getPosX() + 1, guiY + getPosY() + 1);
 //        Lighting.turnOff();
 //        RenderSystem.enableAlphaTest();
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 260);
-        guiGraphics.pose().scale(0.5f, 0.5f, 0.5f);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.nextStratum();
+        guiGraphics.pose().scale(0.5f, 0.5f);
         String amount = getAmountDisplay();
-        guiGraphics.drawString(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + amount, (int) ((guiX + getPosX() + 16 - Minecraft.getInstance().font.width(amount) / 2f) * 2), (guiY + getPosY() + 19) * 2, 0xFFFFFF);
-        guiGraphics.pose().popPose();
+        guiGraphics.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + amount, (int) ((guiX + getPosX() + 16 - Minecraft.getInstance().font.width(amount) / 2f) * 2), (guiY + getPosY() + 19) * 2, 0xFFFFFF);
+        guiGraphics.pose().popMatrix();
     }
 
     @Override
-    public void drawForegroundLayer(GuiGraphics stack, Screen screen, IAssetProvider provider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
+    public void drawForegroundLayer(GuiGraphicsExtractor stack, Screen screen, IAssetProvider provider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
 
     }
 

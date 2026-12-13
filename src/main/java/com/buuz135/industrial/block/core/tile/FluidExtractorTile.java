@@ -27,6 +27,8 @@ import com.buuz135.industrial.block.tile.RangeManager;
 import com.buuz135.industrial.config.machine.core.FluidExtractorConfig;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.recipe.FluidExtractorRecipe;
+import com.buuz135.industrial.utils.CraftingUtils;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
@@ -36,13 +38,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -79,7 +81,7 @@ public class FluidExtractorTile extends IndustrialAreaWorkingTile<FluidExtractor
         if (target.isAir()) {
             currentRecipe = null;
         } else if (currentRecipe == null || currentRecipe.value().defaultRecipe || !currentRecipe.value().matches(this.level, pos)
-                || this.level.getRecipeManager().byKey(currentRecipe.id()).orElse(null) != currentRecipe) {
+                || this.level.recipeAccess() instanceof RecipeManager manager && manager.byKey(currentRecipe.id()).orElse(null) != currentRecipe) {
             currentRecipe = findRecipeHolder(this.level, pos);
         }
 
@@ -95,7 +97,7 @@ public class FluidExtractorTile extends IndustrialAreaWorkingTile<FluidExtractor
 
         if (extractionProgress == null) {
             chunkProgress = EXTRACTION.computeIfAbsent(this.level.dimension(), dimension -> new HashMap<>())
-                    .computeIfAbsent(new ChunkPos(pos), chunkPos -> new HashMap<>());
+                    .computeIfAbsent(ChunkPos.containing(pos), chunkPos -> new HashMap<>());
             extractionProgress = new FluidExtractionProgress(this.level, target.getBlock());
             chunkProgress.put(pos, extractionProgress);
         }
@@ -103,18 +105,18 @@ public class FluidExtractorTile extends IndustrialAreaWorkingTile<FluidExtractor
         FluidExtractorRecipe recipe = currentRecipe.value();
         boolean powered = hasEnergy(powerPerOperation);
         if (recipe.outputsLatex()) {
-            tank.fillForced(new FluidStack(recipe.output.getFluid(), recipe.output.getAmount() * (powered ? 3 : 1)), IFluidHandler.FluidAction.EXECUTE);
+            FluidUtils.insertForced(tank, new FluidStack(recipe.output.getFluid(), recipe.output.getAmount() * (powered ? 3 : 1)), false);
         } else {
-            tank.fillForced(recipe.output.copy(), IFluidHandler.FluidAction.EXECUTE);
+            FluidUtils.insertForced(tank, recipe.output.copy(), false);
         }
-        if (this.level.random.nextDouble() <= recipe.breakChance) {
+        if (this.level.getRandom().nextDouble() <= recipe.breakChance) {
             extractionProgress.setProgress(extractionProgress.getProgress() + 1);
         }
         if (extractionProgress.getProgress() > 7) {
             resetProgress(pos, chunkProgress);
             this.level.setBlockAndUpdate(pos, recipe.result);
             if (recipe.outputsLatex()) {
-                tank.fillForced(new FluidStack(recipe.output.getFluid(), recipe.output.getAmount() * (powered ? 200 : 1)), IFluidHandler.FluidAction.EXECUTE);
+                FluidUtils.insertForced(tank, new FluidStack(recipe.output.getFluid(), recipe.output.getAmount() * (powered ? 200 : 1)), false);
             }
         }
         if (powered) return new WorkAction(0.4f, powerPerOperation);
@@ -137,7 +139,7 @@ public class FluidExtractorTile extends IndustrialAreaWorkingTile<FluidExtractor
     @Nullable
     private HashMap<BlockPos, FluidExtractionProgress> getChunkProgress(BlockPos pos) {
         var dimensionProgress = EXTRACTION.get(this.level.dimension());
-        return dimensionProgress == null ? null : dimensionProgress.get(new ChunkPos(pos));
+        return dimensionProgress == null ? null : dimensionProgress.get(ChunkPos.containing(pos));
     }
 
     private void resetProgress(BlockPos pos, HashMap<BlockPos, FluidExtractionProgress> chunkProgress) {
@@ -165,7 +167,7 @@ public class FluidExtractorTile extends IndustrialAreaWorkingTile<FluidExtractor
 
     @Nullable
     private RecipeHolder<FluidExtractorRecipe> findRecipeHolder(Level world, BlockPos pos) {
-        Collection<RecipeHolder<FluidExtractorRecipe>> recipeList = world.getRecipeManager().getAllRecipesFor((RecipeType<FluidExtractorRecipe>) ModuleCore.FLUID_EXTRACTOR_TYPE.get());
+        Collection<RecipeHolder<FluidExtractorRecipe>> recipeList = CraftingUtils.getRecipeHolders(world, (RecipeType<FluidExtractorRecipe>) ModuleCore.FLUID_EXTRACTOR_TYPE.get());
         for (var recipe : recipeList) {
             if (!recipe.value().defaultRecipe && recipe.value().matches(world, pos)) return recipe;
         }
@@ -189,7 +191,7 @@ public class FluidExtractorTile extends IndustrialAreaWorkingTile<FluidExtractor
 
         public FluidExtractionProgress(Level world, Block targetBlock) {
             this.progress = 0;
-            this.breakID = world.random.nextInt();
+            this.breakID = world.getRandom().nextInt();
             this.targetBlock = targetBlock;
         }
 

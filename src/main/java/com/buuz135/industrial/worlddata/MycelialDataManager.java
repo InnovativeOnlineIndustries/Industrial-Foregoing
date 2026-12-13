@@ -23,26 +23,39 @@
 package com.buuz135.industrial.worlddata;
 
 import com.buuz135.industrial.block.generator.mycelial.IMycelialGeneratorType;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.neoforged.neoforge.common.util.INBTSerializable;
+import com.buuz135.industrial.utils.Reference;
 
-import javax.annotation.Nullable;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import javax.annotation.Nullable;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
+
 public class MycelialDataManager extends SavedData {
 
     public static final String NAME = "IFMycelial";
+    private static final SavedDataType<MycelialDataManager> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(Reference.MOD_ID, "mycelial"), level -> new MycelialDataManager(),
+            level -> CompoundTag.CODEC.xmap(tag -> load(level.registryAccess(), tag),
+                    data -> data.save(new CompoundTag(), level.registryAccess())));
+
     public HashMap<String, HashMap<String, List<GeneratorInfo>>> infos = new HashMap();
 
     public MycelialDataManager() {
@@ -98,14 +111,14 @@ public class MycelialDataManager extends SavedData {
 
     public static MycelialDataManager load(HolderLookup.Provider provider, CompoundTag nbt) {
         MycelialDataManager mycelialDataManager = new MycelialDataManager();
-        for (String uuid : nbt.getCompound("values").getAllKeys()) {
-            CompoundTag uuidNbt = nbt.getCompound("values").getCompound(uuid);
+        for (String uuid : nbt.getCompoundOrEmpty("values").keySet()) {
+            CompoundTag uuidNbt = nbt.getCompoundOrEmpty("values").getCompoundOrEmpty(uuid);
             HashMap<String, List<GeneratorInfo>> generators = new HashMap<>();
-            for (String genName : uuidNbt.getAllKeys()) {
-                CompoundTag genNbt = uuidNbt.getCompound(genName);
-                for (String s : genNbt.getAllKeys()) {
+            for (String genName : uuidNbt.keySet()) {
+                CompoundTag genNbt = uuidNbt.getCompoundOrEmpty(genName);
+                for (String s : genNbt.keySet()) {
                     GeneratorInfo generatorInfo = new GeneratorInfo();
-                    generatorInfo.deserializeNBT(provider, genNbt.getCompound(s));
+                    generatorInfo.deserializeNBT(provider, genNbt.getCompoundOrEmpty(s));
                     generators.computeIfAbsent(genName, s1 -> new ArrayList<>()).add(generatorInfo);
                 }
             }
@@ -118,13 +131,26 @@ public class MycelialDataManager extends SavedData {
     public static MycelialDataManager getData(LevelAccessor world) {
         if (world instanceof ServerLevel) {
             ServerLevel serverWorld = ((ServerLevel) world).getServer().getLevel(Level.OVERWORLD);
-            MycelialDataManager data = serverWorld.getDataStorage().computeIfAbsent(new Factory<MycelialDataManager>(MycelialDataManager::new, (compoundTag, provider) -> MycelialDataManager.load(provider, compoundTag)), NAME);
-            return data;
+            var storage = serverWorld.getDataStorage();
+            MycelialDataManager data = storage.get(TYPE);
+            if (data != null) return data;
+            var legacyFile = serverWorld.getServer().getWorldPath(LevelResource.ROOT).resolve("data").resolve(NAME + ".dat");
+            if (Files.isRegularFile(legacyFile)) {
+                try {
+                    var legacyData = storage.readTagFromDisk(legacyFile, null, SharedConstants.getCurrentVersion().dataVersion().version());
+                    data = load(serverWorld.registryAccess(), legacyData.getCompoundOrEmpty("data"));
+                    storage.set(TYPE, data);
+                    data.setDirty();
+                    return data;
+                } catch (IOException exception) {
+                    throw new UncheckedIOException("Failed to load " + legacyFile, exception);
+                }
+            }
+            return storage.computeIfAbsent(TYPE);
         }
         return null;
     }
 
-    @Override
     public CompoundTag save(CompoundTag compound, HolderLookup.Provider provider) {
         CompoundTag values = new CompoundTag();
         for (String uuid : infos.keySet()) {
@@ -144,7 +170,7 @@ public class MycelialDataManager extends SavedData {
         return compound;
     }
 
-    public static class GeneratorInfo implements INBTSerializable<CompoundTag> {
+    public static class GeneratorInfo {
 
         private long lastRun;
         private long lastTracked;
@@ -161,22 +187,20 @@ public class MycelialDataManager extends SavedData {
         public GeneratorInfo() {
         }
 
-        @Override
         public CompoundTag serializeNBT(HolderLookup.Provider provider) {
             CompoundTag compoundNBT = new CompoundTag();
             compoundNBT.putLong("Run", lastRun);
             compoundNBT.putLong("Track", lastTracked);
             compoundNBT.putLong("Pos", pos.asLong());
-            compoundNBT.putString("RKValue", world.location().toString());
+            compoundNBT.putString("RKValue", world.identifier().toString());
             return compoundNBT;
         }
 
-        @Override
         public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-            lastRun = nbt.getLong("Run");
-            lastTracked = nbt.getLong("Track");
-            pos = BlockPos.of(nbt.getLong("Pos"));
-            this.world = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(nbt.getString("RKValue")));
+            lastRun = nbt.getLongOr("Run", 0L);
+            lastTracked = nbt.getLongOr("Track", 0L);
+            pos = BlockPos.of(nbt.getLongOr("Pos", 0L));
+            this.world = ResourceKey.create(Registries.DIMENSION, Identifier.parse(nbt.getStringOr("RKValue", "")));
         }
     }
 }

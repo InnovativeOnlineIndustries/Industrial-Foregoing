@@ -33,14 +33,14 @@ import com.buuz135.industrial.utils.Reference;
 import com.hrznstudio.titanium.api.client.IScreenAddon;
 import com.hrznstudio.titanium.client.screen.addon.SlotsScreenAddon;
 import com.hrznstudio.titanium.client.screen.asset.IAssetProvider;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.ArrayList;
@@ -49,7 +49,7 @@ import java.util.List;
 
 public class GuiTransporter extends AbstractContainerScreen<ContainerTransporter> implements ICanSendNetworkMessage {
 
-    public static final ResourceLocation BG_TEXTURE = ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/conveyor.png");
+    public static final Identifier BG_TEXTURE = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/conveyor.png");
 
     private TransporterType upgrade;
     private List<IGuiComponent> componentList;
@@ -81,17 +81,16 @@ public class GuiTransporter extends AbstractContainerScreen<ContainerTransporter
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY) { //background
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) { //background
         //this.renderBackground(guiGraphics, mouseX, mouseY, partialTicks);
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+
         //RenderSystem.setShaderTexture(0, BG_TEXTURE);
         x = (width - imageWidth) / 2;
         y = (height - imageHeight) / 2;
-        guiGraphics.blit(BG_TEXTURE, x, y, 0, 0, imageWidth, imageHeight);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, x, y, 0, 0, imageWidth, imageHeight, 256, 256);
         if (upgrade != null) {
             String localized = Component.translatable(upgrade.getFactory().getUpgradeItem().getDescriptionId()).getString();
-            guiGraphics.drawString(Minecraft.getInstance().font, localized, x + imageWidth / 2 - getMinecraft().font.width(localized) / 2, y + 6, 0x404040, false);
+            guiGraphics.text(Minecraft.getInstance().font, localized, x + imageWidth / 2 - getMinecraft().font.width(localized) / 2, y + 6, 0x404040, false);
         }
         for (IGuiComponent iGuiComponent : componentList) {
             iGuiComponent.drawGuiBackgroundLayer(guiGraphics, x, y, mouseX, mouseY);
@@ -102,17 +101,18 @@ public class GuiTransporter extends AbstractContainerScreen<ContainerTransporter
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) { //foreground
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) { //foreground
         x = (width - imageWidth) / 2;
         y = (height - imageHeight) / 2;
         for (IGuiComponent iGuiComponent : componentList) {
             iGuiComponent.drawGuiForegroundLayer(guiGraphics, x, y, mouseX, mouseY);
         }
-        renderTooltip(guiGraphics, mouseX - x, mouseY - y);
+        extractTooltip(guiGraphics, mouseX - x, mouseY - y);
         for (IGuiComponent iGuiComponent : componentList) {
             if (iGuiComponent.isInside(mouseX - x, mouseY - y)) {
                 List<Component> tooltips = iGuiComponent.getTooltip(x, y, mouseX, mouseY);
-                if (tooltips != null) guiGraphics.renderComponentTooltip(Minecraft.getInstance().font, tooltips, mouseX - x, mouseY - y);
+                if (tooltips != null)
+                    guiGraphics.setComponentTooltipForNextFrame(Minecraft.getInstance().font, tooltips, mouseX - x, mouseY - y);
             }
         }
     }
@@ -122,8 +122,11 @@ public class GuiTransporter extends AbstractContainerScreen<ContainerTransporter
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) { //mouseClicked
-        boolean click = super.mouseClicked(mouseX, mouseY, mouseButton);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) { //mouseClicked
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int mouseButton = event.button();
+        boolean click = super.mouseClicked(event, doubleClick);
         for (IGuiComponent iGuiComponent : componentList) {
             if (iGuiComponent.isInside(mouseX - x, mouseY - y)) {
                 if (iGuiComponent.handleClick(this, x, y, mouseX, mouseY))

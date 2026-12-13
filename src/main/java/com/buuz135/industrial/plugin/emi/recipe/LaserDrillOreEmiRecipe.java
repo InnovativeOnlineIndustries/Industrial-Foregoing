@@ -3,19 +3,20 @@ package com.buuz135.industrial.plugin.emi.recipe;
 import com.buuz135.industrial.plugin.emi.IFEmiPlugin;
 import com.buuz135.industrial.recipe.LaserDrillOreRecipe;
 import com.buuz135.industrial.recipe.data.EntityIngredient;
+import com.buuz135.industrial.utils.CraftingUtils;
 import com.hrznstudio.titanium.client.screen.addon.SlotsScreenAddon;
 import com.hrznstudio.titanium.client.screen.asset.DefaultAssetProvider;
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.emi.emi.api.stack.EmiIngredient;
 import dev.emi.emi.api.stack.EmiStack;
 import dev.emi.emi.api.widget.WidgetHolder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -35,9 +36,9 @@ public class LaserDrillOreEmiRecipe extends CustomEmiRecipe {
     private final RecipeHolder<LaserDrillOreRecipe> recipe;
 
     public LaserDrillOreEmiRecipe(RecipeHolder<LaserDrillOreRecipe> recipe) {
-        super(recipe.id(), IFEmiPlugin.LASER_DRILL_ORE_EMI_CATEGORY,
+        super(recipe.id().identifier(), IFEmiPlugin.LASER_DRILL_ORE_EMI_CATEGORY,
                 List.of(),
-                Arrays.stream(recipe.value().output.getItems()).map(EmiStack::of).toList());
+                Arrays.stream(CraftingUtils.ingredientStacks(recipe.value().output)).map(EmiStack::of).toList());
         this.recipe = recipe;
     }
 
@@ -65,29 +66,27 @@ public class LaserDrillOreEmiRecipe extends CustomEmiRecipe {
 
         widgets.addDrawable(0, 0, 0, 0, (draw, mouseX, mouseY, delta) -> {
             int recipeWidth = 82 + 35 + 35;
-            RenderSystem.enableBlend();
-
-            var toasts = ResourceLocation.fromNamespaceAndPath("minecraft", "toast/tree");
-            draw.blitSprite(toasts, recipeWidth / 10 * 2, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 4, 20, 20);
-            draw.blitSprite(toasts, recipeWidth / 10 * 7, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 4, 20, 20);
-            var icons = ResourceLocation.fromNamespaceAndPath("neoforge", "textures/gui/icons.png");
-            draw.blit(icons, recipeWidth / 10 * 7 + 1, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 4 + 3, 0, 16, 16, 16);
+            var toasts = Identifier.fromNamespaceAndPath("minecraft", "toast/tree");
+            draw.blitSprite(RenderPipelines.GUI_TEXTURED, toasts, recipeWidth / 10 * 2, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 4, 20, 20);
+            draw.blitSprite(RenderPipelines.GUI_TEXTURED, toasts, recipeWidth / 10 * 7, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 4, 20, 20);
+            var icons = Identifier.fromNamespaceAndPath("neoforge", "textures/gui/icons.png");
+            draw.blit(RenderPipelines.GUI_TEXTURED, icons, recipeWidth / 10 * 7 + 1, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 4 + 3, 0, 16, 16, 16, 256, 256);
 
             String minY = Component.translatable("text.industrialforegoing.miny").getString() + " " + recipe.value().rarity.get(recipe.value().pointer).depth_min();
             String maxY = Component.translatable("text.industrialforegoing.maxy").getString() + " " + recipe.value().rarity.get(recipe.value().pointer).depth_max();
             String wight = Component.translatable("text.industrialforegoing.weight").getString() + " " + recipe.value().rarity.get(recipe.value().pointer).weight();
             String biomes = Component.translatable("text.industrialforegoing.requirements").getString();
 
-            draw.drawString(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + minY, recipeWidth / 10, 30, 0, false);
-            draw.drawString(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + maxY, recipeWidth / 10 * 6, 30, 0, false);
-            draw.drawString(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + wight, recipeWidth / 10, 30 + (Minecraft.getInstance().font.lineHeight + 2), 0, false);
+            draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + minY, recipeWidth / 10, 30, 0xFFFFFFFF, false);
+            draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + maxY, recipeWidth / 10 * 6, 30, 0xFFFFFFFF, false);
+            draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + wight, recipeWidth / 10, 30 + (Minecraft.getInstance().font.lineHeight + 2), 0xFFFFFFFF, false);
             if (recipe.value().entityData.isPresent()) {
                 EntityIngredient entityIngredient = recipe.value().entityData.get().getEntity();
                 String name = entityIngredient.isTag() ? "#" + entityIngredient.tag().location() : entityIngredient.getType().getDescription().getString();
                 String entity = Component.translatable("text.industrialforegoing.jei.recipe.over").getString() + name;
-                draw.drawString(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + entity, recipeWidth / 10, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 2, 0, false);
+                draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + entity, recipeWidth / 10, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 2, 0xFFFFFFFF, false);
             }
-            draw.drawString(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + "" + ChatFormatting.UNDERLINE + biomes, recipeWidth / 2 - Minecraft.getInstance().font.width(biomes) / 2, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 3, 0, false);
+            draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + "" + ChatFormatting.UNDERLINE + biomes, recipeWidth / 2 - Minecraft.getInstance().font.width(biomes) / 2, 30 + (Minecraft.getInstance().font.lineHeight + 2) * 3, 0xFFFFFFFF, false);
 
             SlotsScreenAddon.drawAsset(draw, Minecraft.getInstance().screen, DefaultAssetProvider.DEFAULT_PROVIDER, 37, 6, 0, 0, 1, integer -> Pair.of(0, 0), integer -> ItemStack.EMPTY, true, integer -> new Color(DyeColor.YELLOW.getFireworkColor()), integer -> true, 1);
             SlotsScreenAddon.drawAsset(draw, Minecraft.getInstance().screen, DefaultAssetProvider.DEFAULT_PROVIDER, 60 + 37, 6, 0, 0, 1, integer -> Pair.of(0, 0), integer -> ItemStack.EMPTY, true, integer -> new Color(DyeColor.ORANGE.getFireworkColor()), integer -> true, 1);
@@ -95,7 +94,7 @@ public class LaserDrillOreEmiRecipe extends CustomEmiRecipe {
 
             List<Component> components = new ArrayList<>();
             getTooltip(components, this.recipe.value(), mouseX, mouseY);
-            draw.renderComponentTooltip(Minecraft.getInstance().font, components, mouseX, mouseY);
+            draw.setComponentTooltipForNextFrame(Minecraft.getInstance().font, components, mouseX, mouseY);
         });
 
         widgets.addButton(0, 70, 12, 12, 0, 0, () -> recipe.value().pointer > 0, (mouseX, mouseY, button) -> {
@@ -134,7 +133,7 @@ public class LaserDrillOreEmiRecipe extends CustomEmiRecipe {
                 tooltip.add(Component.literal(Component.translatable("text.industrialforegoing.jei.recipe.any").getString()));
             else {
                 for (ResourceKey<DimensionType> registryKey : recipe.rarity.get(recipe.pointer).dimensionRarity().whitelist()) {
-                    tooltip.add(Component.literal("- " + WordUtils.capitalize(Arrays.stream(registryKey.location().getPath().split("_")).reduce((string, string2) -> string + " " + string2).get())));
+                    tooltip.add(Component.literal("- " + WordUtils.capitalize(Arrays.stream(registryKey.identifier().getPath().split("_")).reduce((string, string2) -> string + " " + string2).get())));
                 }
             }
             tooltip.add(Component.empty());
@@ -143,8 +142,8 @@ public class LaserDrillOreEmiRecipe extends CustomEmiRecipe {
                 tooltip.add(Component.literal(Component.translatable("text.industrialforegoing.jei.recipe.any").getString()));
             else {
                 for (TagKey<Biome> registryKey : recipe.rarity.get(recipe.pointer).biomeRarity().whitelist()) {
-                    for (Holder<Biome> biomeHolder : Minecraft.getInstance().level.registryAccess().registryOrThrow(Registries.BIOME).getTagOrEmpty(registryKey)) {
-                        tooltip.add(Component.literal("- ").append(Component.translatable("biome." + biomeHolder.getKey().location().getNamespace() + "." + biomeHolder.getKey().location().getPath())));
+                    for (Holder<Biome> biomeHolder : Minecraft.getInstance().level.registryAccess().lookupOrThrow(Registries.BIOME).getTagOrEmpty(registryKey)) {
+                        tooltip.add(Component.literal("- ").append(Component.translatable("biome." + biomeHolder.getKey().identifier().getNamespace() + "." + biomeHolder.getKey().identifier().getPath())));
                     }
                 }
             }
@@ -155,7 +154,7 @@ public class LaserDrillOreEmiRecipe extends CustomEmiRecipe {
                 tooltip.add(Component.literal(Component.translatable("text.industrialforegoing.jei.recipe.none").getString()));
             else {
                 for (ResourceKey<DimensionType> registryKey : recipe.rarity.get(recipe.pointer).dimensionRarity().blacklist()) {
-                    tooltip.add(Component.literal("- " + WordUtils.capitalize(Arrays.stream(registryKey.location().getPath().split("_")).reduce((string, string2) -> string + " " + string2).get())));
+                    tooltip.add(Component.literal("- " + WordUtils.capitalize(Arrays.stream(registryKey.identifier().getPath().split("_")).reduce((string, string2) -> string + " " + string2).get())));
                 }
             }
             tooltip.add(Component.empty());
@@ -164,8 +163,8 @@ public class LaserDrillOreEmiRecipe extends CustomEmiRecipe {
                 tooltip.add(Component.literal(Component.translatable("text.industrialforegoing.jei.recipe.none").getString()));
             else {
                 for (TagKey<Biome> registryKey : recipe.rarity.get(recipe.pointer).biomeRarity().blacklist()) {
-                    for (Holder<Biome> biomeHolder : Minecraft.getInstance().level.registryAccess().registryOrThrow(Registries.BIOME).getTagOrEmpty(registryKey)) {
-                        tooltip.add(Component.literal("- ").append(Component.translatable("biome." + biomeHolder.getKey().location().getNamespace() + "." + biomeHolder.getKey().location().getPath())));
+                    for (Holder<Biome> biomeHolder : Minecraft.getInstance().level.registryAccess().lookupOrThrow(Registries.BIOME).getTagOrEmpty(registryKey)) {
+                        tooltip.add(Component.literal("- ").append(Component.translatable("biome." + biomeHolder.getKey().identifier().getNamespace() + "." + biomeHolder.getKey().identifier().getPath())));
                     }
                 }
             }

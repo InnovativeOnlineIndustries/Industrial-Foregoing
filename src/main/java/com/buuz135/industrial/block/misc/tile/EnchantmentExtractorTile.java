@@ -26,12 +26,12 @@ import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.misc.EnchantmentExtractorConfig;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleMisc;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IndustrialTags;
 import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
 import com.hrznstudio.titanium.api.client.AssetTypes;
-import com.hrznstudio.titanium.api.client.IScreenAddon;
 import com.hrznstudio.titanium.client.screen.addon.StateButtonAddon;
 import com.hrznstudio.titanium.client.screen.addon.StateButtonInfo;
 import com.hrznstudio.titanium.component.button.ButtonComponent;
@@ -56,11 +56,9 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import java.util.Collections;
 import java.util.List;
@@ -108,16 +106,19 @@ public class EnchantmentExtractorTile extends IndustrialProcessingTile<Enchantme
                 setInputFilter((stack, integer) -> false).
                 setComponentHarness(this)
         );
-        this.addTank(tank = (SidedFluidTankComponent<EnchantmentExtractorTile>) new SidedFluidTankComponent<EnchantmentExtractorTile>("essence", EnchantmentExtractorConfig.tankSize, 150, 20, 4).
+        this.addTank(tank = (SidedFluidTankComponent<EnchantmentExtractorTile>) new SidedFluidTankComponent<EnchantmentExtractorTile>("essence", EnchantmentExtractorConfig.tankSize, 150, 20, 4) {
+                    @Override
+                    public boolean isValid(int index, FluidResource resource) {
+                        return resource.getFluid().is(IndustrialTags.Fluids.EXPERIENCE);
+                    }
+                }.
                 setColor(DyeColor.LIME).
                 setTankAction(FluidTankComponent.Action.DRAIN).
-                setComponentHarness(this).
-                setValidator(fluidStack -> fluidStack.getFluid().is(IndustrialTags.Fluids.EXPERIENCE))
+                        setComponentHarness(this)
         );
         this.addButton(buttonComponent = new ButtonComponent(62 + 4, 40 + 18, 14, 14) {
             @Override
-            @OnlyIn(Dist.CLIENT)
-            public List<IFactory<? extends IScreenAddon>> getScreenAddons() {
+            public List<IFactory<?>> getScreenAddons() {
                 return Collections.singletonList(() -> new StateButtonAddon(this,
                         new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED, ChatFormatting.GOLD + LangUtil.getString("tooltip.industrialforegoing.enchantment_extractor.extract"), "tooltip.industrialforegoing.enchantment_extractor.extract_extra"),
                         new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED, ChatFormatting.GOLD + LangUtil.getString("tooltip.industrialforegoing.enchantment_extractor.consume"), "tooltip.industrialforegoing.enchantment_extractor.consume_extra")) {
@@ -153,12 +154,12 @@ public class EnchantmentExtractorTile extends IndustrialProcessingTile<Enchantme
                     if (map.keySet().stream().allMatch(enchantmentHolder -> enchantmentHolder.is(EnchantmentTags.CURSE))) {
                         ItemStack output = input.copy();
                         input.shrink(1);
-                        ItemHandlerHelper.insertItem(this.outputNoEnchantedItem, output, false);
+                        ItemUtil.insertItemReturnRemaining(this.outputNoEnchantedItem, output, false, null);
                     } else if (map.keySet().size() == 1) {
                         ItemStack output = removeEnchantments(input, input.getDamageValue(), input.getCount());
                         input.shrink(1);
-                        ItemHandlerHelper.insertItem(this.outputNoEnchantedItem, output, false);
-                        ItemHandlerHelper.insertItem(this.outputEnchantedBook, book, false);
+                        ItemUtil.insertItemReturnRemaining(this.outputNoEnchantedItem, output, false, null);
+                        ItemUtil.insertItemReturnRemaining(this.outputEnchantedBook, book, false, null);
                         this.inputBook.getStackInSlot(0).shrink(1);
                     } else {
                         ItemEnchantments.Mutable cleanMap = new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(input));
@@ -168,7 +169,7 @@ public class EnchantmentExtractorTile extends IndustrialProcessingTile<Enchantme
                             input.remove(DataComponents.STORED_ENCHANTMENTS);
                         }
                         EnchantmentHelper.setEnchantments(input, cleanMap.toImmutable());
-                        ItemHandlerHelper.insertItem(this.outputEnchantedBook, book, false);
+                        ItemUtil.insertItemReturnRemaining(this.outputEnchantedBook, book, false, null);
                         this.inputBook.getStackInSlot(0).shrink(1);
                     }
                 }
@@ -176,8 +177,8 @@ public class EnchantmentExtractorTile extends IndustrialProcessingTile<Enchantme
                 int essence = getEnchantmentXp(input) * 20;
                 ItemStack output = removeEnchantments(input, input.getDamageValue(), input.getCount());
                 input.shrink(1);
-                ItemHandlerHelper.insertItem(this.outputNoEnchantedItem, output, false);
-                this.tank.fillForced(new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), essence), IFluidHandler.FluidAction.EXECUTE);
+                ItemUtil.insertItemReturnRemaining(this.outputNoEnchantedItem, output, false, null);
+                FluidUtils.insertForced(this.tank, new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), essence), false);
             }
         };
     }
@@ -241,7 +242,7 @@ public class EnchantmentExtractorTile extends IndustrialProcessingTile<Enchantme
 
     @Override
     public void loadSettings(Player player, CompoundTag tag) {
-        if (tag.contains("EE_extractEnchants")) extractEnchants = tag.getBoolean("EE_extractEnchants");
+        if (tag.contains("EE_extractEnchants")) extractEnchants = tag.getBooleanOr("EE_extractEnchants", false);
         super.loadSettings(player, tag);
     }
 

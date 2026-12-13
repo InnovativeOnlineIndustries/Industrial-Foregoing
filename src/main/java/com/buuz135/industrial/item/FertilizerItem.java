@@ -23,6 +23,7 @@
 package com.buuz135.industrial.item;
 
 import com.hrznstudio.titanium.tab.TitaniumTab;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.data.recipes.RecipeOutput;
@@ -48,7 +49,7 @@ public class FertilizerItem extends IFCustomItem {
         Level worldIn = context.getLevel();
         if (!player.mayUseItemAt(pos.relative(facing), facing, itemstack)) return InteractionResult.FAIL;
         if (BoneMealItem.applyBonemeal(itemstack, worldIn, pos, player)) {
-            if (!worldIn.isClientSide) {
+            if (!worldIn.isClientSide()) {
                 worldIn.levelEvent(2005, pos, 0);
             }
             return InteractionResult.SUCCESS;

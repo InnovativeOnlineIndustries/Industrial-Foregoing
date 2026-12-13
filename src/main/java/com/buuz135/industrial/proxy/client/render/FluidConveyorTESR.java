@@ -22,120 +22,68 @@
 
 package com.buuz135.industrial.proxy.client.render;
 
-import com.buuz135.industrial.block.transportstorage.ConveyorBlock;
 import com.buuz135.industrial.block.transportstorage.tile.ConveyorTile;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
-import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
-import java.awt.*;
+public class FluidConveyorTESR implements BlockEntityRenderer<ConveyorTile, FluidConveyorTESR.State> {
 
-public class FluidConveyorTESR implements BlockEntityRenderer<ConveyorTile> {
-
-    public static RenderType createRenderType(ResourceLocation texture) {
-        RenderType.CompositeState state = RenderType.CompositeState.builder()
-                .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionTexColorShader))
-                .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
-                .setTransparencyState(new RenderStateShard.TransparencyStateShard("translucent_transparency", () -> {
-                    RenderSystem.enableBlend();
-                    RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-
-                    RenderSystem.disableCull();
-                }, () -> {
-                    RenderSystem.disableBlend();
-                })).createCompositeState(true);
-        return RenderType.create("conveyor_fluid", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 32, false, true, state);
-    }
-
-    public FluidConveyorTESR(BlockEntityRendererProvider.Context p_173540_) {
+    public FluidConveyorTESR(BlockEntityRendererProvider.Context context) {
     }
 
     @Override
-    public void render(ConveyorTile te, float p_225616_2_, PoseStack matrixStack, MultiBufferSource typeBuffer, int p_225616_5_, int p_225616_6_) {
-        if (te.getTank().getFluidAmount() > 0) {
-            int x = te.getBlockPos().getX();
-            int y = te.getBlockPos().getY();
-            int z = te.getBlockPos().getZ();
-            matrixStack.pushPose();
-            Direction facing = te.getFacing();
-            if (facing == Direction.NORTH) {
-                matrixStack.translate(1, 0, 1);
-                //RenderSystem.rotatef(180, 0, 1, 0);
-                matrixStack.mulPose(Axis.YP.rotationDegrees(180));
-            }
-            if (facing == Direction.EAST) {
-                matrixStack.translate(0, 0, 1);
-                //RenderSystem.rotatef(90, 0, 1, 0);
-                matrixStack.mulPose(Axis.YP.rotationDegrees(90));
-            }
-            if (facing == Direction.WEST) {
-                matrixStack.translate(1, 0, 0);
-                //RenderSystem.rotatef(-90, 0, 1, 0);
-                matrixStack.mulPose(Axis.YN.rotationDegrees(90));
-            }
-            AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-            if (texture instanceof TextureAtlas) {
-                FluidStack fluid = te.getTank().getFluid();
-                IClientFluidTypeExtensions renderProperties = IClientFluidTypeExtensions.of(fluid.getFluid());
-                TextureAtlasSprite flow = ((TextureAtlas) texture).getSprite(renderProperties.getFlowingTexture(fluid));
-                TextureAtlasSprite still = ((TextureAtlas) texture).getSprite(renderProperties.getStillTexture(fluid));
-                float posY = 2 / 16f - 1 / 32f;
-                float right = 1 / 16f;
-                float left = 15 / 16f;
-                VertexConsumer buffer = typeBuffer.getBuffer(createRenderType(ResourceLocation.fromNamespaceAndPath(flow.contents().name().getNamespace(), "textures/" + flow.contents().name().getPath() + ".png")));
-                //ConveyorBlock.EnumSides sides = te.getWorld().getBlockState(te.getPos()).getBlock().getExtendedState(te.getWorld().getBlockState(te.getPos()), te.getWorld(), te.getPos()).get(ConveyorBlock.SIDES);
-                ConveyorBlock.EnumSides sides = ConveyorBlock.EnumSides.NONE;
-                if (sides == ConveyorBlock.EnumSides.BOTH || sides == ConveyorBlock.EnumSides.RIGHT) right = 0;
-                if (sides == ConveyorBlock.EnumSides.BOTH || sides == ConveyorBlock.EnumSides.LEFT) left = 1;
-                Color color = new Color(renderProperties.getTintColor(te.getTank().getFluid()));
-                matrixStack.pushPose();
-                Matrix4f matrix = matrixStack.last().pose();
-                float animation = 16 * flow.uvShrinkRatio() * (te.getLevel().getGameTime() % flow.contents().getUniqueFrames().count());
+    public State createRenderState() {
+        return new State();
+    }
 
-                buffer.addVertex(matrix, left, posY, 0).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(0, 0 + animation);
-                buffer.addVertex(matrix, right, posY, 0).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(0.5f, 0 + animation);
-                buffer.addVertex(matrix, right, posY, 1).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(0.5f, 16f / (flow.contents().height() * flow.contents().getUniqueFrames().count()) + animation);
-                buffer.addVertex(matrix, left, posY, 1).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(0, 16f / (flow.contents().height() * flow.contents().getUniqueFrames().count()) + animation);
+    @Override
+    public void extractRenderState(ConveyorTile tile, State state, float partialTick, Vec3 cameraPosition,
+                                   ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(tile, state, partialTick, cameraPosition, breakProgress);
+        state.fluid = FluidUtil.getStack(tile.getTank(), 0);
+        state.facing = tile.getFacing();
+    }
 
-                buffer = typeBuffer.getBuffer(createRenderType(ResourceLocation.fromNamespaceAndPath(still.contents().name().getNamespace(), "textures/" + still.contents().name().getPath() + ".png")));
-                animation = still.uvShrinkRatio() * (te.getLevel().getGameTime() % (still.contents().getUniqueFrames().count() * 16));
-                boolean shouldRenderPrev = !(te.getLevel().getBlockEntity(te.getBlockPos().relative(facing.getOpposite())) instanceof ConveyorTile) || ((ConveyorTile) te.getLevel().getBlockEntity(te.getBlockPos().relative(facing.getOpposite()))).getTank().getFluidAmount() <= 0;
-                if (shouldRenderPrev) {
-                    buffer.addVertex(matrix, right, posY, 0).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(0, 1 - 1f / (still.contents().height() * still.contents().getUniqueFrames().count()) - animation);
-                    buffer.addVertex(matrix, left, posY, 0).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(1f, 1 - 1f / (still.contents().height() * still.contents().getUniqueFrames().count()) - animation);
-                    buffer.addVertex(matrix, left, 1 / 16f, 0).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(1f, 1 - animation);
-                    buffer.addVertex(matrix, right, 1 / 16f, 0).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(0, 1 - animation);
-                }
-                boolean shouldRenderNext = !(te.getLevel().getBlockEntity(te.getBlockPos().relative(facing)) instanceof ConveyorTile) || ((ConveyorTile) te.getLevel().getBlockEntity(te.getBlockPos().relative(facing))).getTank().getFluidAmount() <= 0;
-                if (shouldRenderNext) {
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.fluid.isEmpty()) return;
+        var model = FluidUtils.getFluidModel(state.fluid.getFluid());
+        var sprite = model.flowingMaterial().sprite();
+        int color = model.fluidTintSource() == null ? -1 : ARGB.opaque(model.fluidTintSource().colorAsStack(state.fluid));
+        pose.pushPose();
+        pose.translate(0.5, 0, 0.5);
+        pose.mulPose(Axis.YP.rotationDegrees(-state.facing.toYRot()));
+        pose.translate(-0.5, 0, -0.5);
+        int light = state.lightCoords;
+        collector.submitCustomGeometry(pose, RenderTypes.text(TextureAtlas.LOCATION_BLOCKS), (transform, buffer) -> {
+            float y = 3 / 32F;
+            float left = 1 / 16F;
+            float right = 15 / 16F;
+            buffer.addVertex(transform, left, y, 0).setColor(color).setUv(sprite.getU0(), sprite.getV0()).setLight(light);
+            buffer.addVertex(transform, left, y, 1).setColor(color).setUv(sprite.getU0(), sprite.getV1()).setLight(light);
+            buffer.addVertex(transform, right, y, 1).setColor(color).setUv(sprite.getU1(), sprite.getV1()).setLight(light);
+            buffer.addVertex(transform, right, y, 0).setColor(color).setUv(sprite.getU1(), sprite.getV0()).setLight(light);
+        });
+        pose.popPose();
+    }
 
-                    buffer.addVertex(matrix, left, posY, 1).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(1f, 1 - 1f / (still.contents().height() * still.contents().getUniqueFrames().count()) - animation);
-                    buffer.addVertex(matrix, right, posY, 1).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(0, 1 - 1f / (still.contents().height() * still.contents().getUniqueFrames().count()) - animation);
-                    buffer.addVertex(matrix, right, 1 / 16f, 1).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(0, 1 - animation);
-                    buffer.addVertex(matrix, left, 1 / 16f, 1).setColor(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()).setUv(1f, 1 - animation);
-                }
-                matrixStack.popPose();
-            }
-            matrixStack.popPose();
-        }
+    public static class State extends BlockEntityRenderState {
+        private FluidStack fluid = FluidStack.EMPTY;
+        private Direction facing = Direction.SOUTH;
     }
 }

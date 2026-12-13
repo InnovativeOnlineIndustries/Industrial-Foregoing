@@ -1,3 +1,7 @@
+# Version 3.7.0
+
+* Ported to 26.1.2
+
 # Version 3.6.40
 
 * perf: remove unnecessary copy in DissolutionChamberRecipe#matches - Vonr

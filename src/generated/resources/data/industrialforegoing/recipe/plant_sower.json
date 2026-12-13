@@ -1,31 +1,19 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:plant_sower"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:plant_sower"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "item": "minecraft:flower_pot"
-    },
-    "G": {
-      "tag": "c:gears/iron"
-    },
-    "L": {
-      "item": "minecraft:piston"
-    },
-    "M": {
-      "tag": "industrialforegoing:machine_frame/pity"
-    },
-    "P": {
-      "tag": "c:plastics"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "B": "minecraft:flower_pot",
+    "G": "#c:gears/iron",
+    "L": "minecraft:piston",
+    "M": "#industrialforegoing:machine_frame/pity",
+    "P": "#c:plastics",
+    "R": "minecraft:redstone"
   },
   "pattern": [
     "PBP",
@@ -33,7 +21,6 @@
     "GRG"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:plant_sower"
   }
 }

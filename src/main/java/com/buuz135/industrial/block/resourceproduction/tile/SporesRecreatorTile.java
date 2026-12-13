@@ -25,6 +25,7 @@ package com.buuz135.industrial.block.resourceproduction.tile;
 import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.resourceproduction.SporeRecreatorConfig;
 import com.buuz135.industrial.module.ModuleResourceProduction;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
@@ -38,8 +39,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import javax.annotation.Nonnull;
 
@@ -56,11 +57,15 @@ public class SporesRecreatorTile extends IndustrialProcessingTile<SporesRecreato
 
     public SporesRecreatorTile(BlockPos blockPos, BlockState blockState) {
         super(ModuleResourceProduction.SPORES_RECREATOR, 79, 40, blockPos, blockState);
-        addTank(tank = (SidedFluidTankComponent<SporesRecreatorTile>) new SidedFluidTankComponent<SporesRecreatorTile>("water", SporeRecreatorConfig.maxWaterTankSize, 31, 20, 0).
+        addTank(tank = (SidedFluidTankComponent<SporesRecreatorTile>) new SidedFluidTankComponent<SporesRecreatorTile>("water", SporeRecreatorConfig.maxWaterTankSize, 31, 20, 0) {
+                    @Override
+                    public boolean isValid(int index, FluidResource resource) {
+                        return resource.getFluid().isSame(Fluids.WATER) || resource.getFluid().isSame(Fluids.LAVA);
+                    }
+                }.
                 setColor(DyeColor.CYAN).
                 setTankAction(FluidTankComponent.Action.FILL).
-                setComponentHarness(this).
-                setValidator(fluidStack -> fluidStack.getFluid().isSame(Fluids.WATER) || fluidStack.getFluid().isSame(Fluids.LAVA))
+                        setComponentHarness(this)
         );
         addInventory(input = (SidedInventoryComponent<SporesRecreatorTile>) new SidedInventoryComponent<SporesRecreatorTile>("input", 53, 22, 3, 1)
                 .setColor(DyeColor.BLUE)
@@ -82,16 +87,16 @@ public class SporesRecreatorTile extends IndustrialProcessingTile<SporesRecreato
     public boolean canIncrease() {
         return !ItemHandlerUtil.getFirstItem(input).isEmpty() && tank.getFluidAmount() >= 100
                 && (ItemHandlerUtil.getFirstItem(input).is(Tags.Items.MUSHROOMS) ? tank.getFluid().getFluid().isSame(Fluids.WATER) : tank.getFluid().getFluid().isSame(Fluids.LAVA))
-                && ItemHandlerHelper.insertItem(output, new ItemStack(ItemHandlerUtil.getFirstItem(input).getItem(), 2), true).isEmpty();
+                && ItemUtil.insertItemReturnRemaining(output, new ItemStack(ItemHandlerUtil.getFirstItem(input).getItem(), 2), true, null).isEmpty();
     }
 
     @Override
     public Runnable onFinish() {
         return () -> {
             ItemStack outputStack = new ItemStack(ItemHandlerUtil.getFirstItem(input).getItem(), 2);
-            tank.drainForced(100, IFluidHandler.FluidAction.EXECUTE);
+            FluidUtils.extractForced(tank, 100, false);
             ItemHandlerUtil.getFirstItem(input).shrink(1);
-            ItemHandlerHelper.insertItem(output, outputStack, false);
+            ItemUtil.insertItemReturnRemaining(output, outputStack, false, null);
         };
     }
 

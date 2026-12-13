@@ -24,6 +24,7 @@ package com.buuz135.industrial.proxy.network;
 
 import com.buuz135.industrial.block.transportstorage.tile.ConveyorTile;
 import com.hrznstudio.titanium.network.Message;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -49,7 +50,7 @@ public class ConveyorButtonInteractMessage extends Message {
     }
 
     @Override
-    protected void handleMessage(IPayloadContext context) {
+    protected void handleServerMessage(IPayloadContext context) {
         context.enqueueWork(() -> {
             BlockEntity entity = context.player().level().getBlockEntity(pos);
             Direction facing = Direction.from3DDataValue(this.facing);

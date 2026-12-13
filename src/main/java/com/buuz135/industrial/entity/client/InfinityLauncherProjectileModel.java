@@ -22,23 +22,21 @@
 
 package com.buuz135.industrial.entity.client;
 
-
-import com.buuz135.industrial.entity.InfinityLauncherProjectileEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 
-public class InfinityLauncherProjectileModel extends EntityModel<InfinityLauncherProjectileEntity> {
+public class InfinityLauncherProjectileModel extends Model.Simple {
 
     private final ModelPart bone;
 
     public InfinityLauncherProjectileModel(ModelPart model) {
+        super(model, RenderTypes::entityCutout);
         this.bone = model;
     }
 
@@ -53,16 +51,6 @@ public class InfinityLauncherProjectileModel extends EntityModel<InfinityLaunche
                 PartPose.offsetAndRotation(0.5f, 15.5f, 0.0f, 0.0f, 0.0f, 0.0f));
 
         return LayerDefinition.create(meshDefinition, 32, 32);
-    }
-
-    @Override
-    public void setupAnim(InfinityLauncherProjectileEntity p_102618_, float p_102619_, float p_102620_, float p_102621_, float p_102622_, float p_102623_) {
-
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        bone.render(poseStack, buffer, packedLight, packedOverlay);
     }
 
 }

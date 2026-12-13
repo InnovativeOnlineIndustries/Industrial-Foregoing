@@ -23,17 +23,17 @@
 package com.buuz135.industrial.plugin;
 
 import com.buuz135.industrial.module.ModuleTool;
+import com.buuz135.industrial.plugin.curios.InfinityBackpackCurios;
+import com.buuz135.industrial.plugin.curios.MeatFeedCurios;
 import com.hrznstudio.titanium.annotation.plugin.FeaturePlugin;
 import com.hrznstudio.titanium.network.locator.PlayerInventoryFinder;
 import com.hrznstudio.titanium.plugin.FeaturePluginInstance;
 import com.hrznstudio.titanium.plugin.PluginPhase;
+
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
-import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
 
-import java.util.Optional;
+import top.theillusivec4.curios.api.CuriosApi;
 
 @FeaturePlugin(value = "curios", type = FeaturePlugin.FeaturePluginType.MOD)
 public class CuriosPlugin implements FeaturePluginInstance {
@@ -42,53 +42,41 @@ public class CuriosPlugin implements FeaturePluginInstance {
 
 
     public static ItemStack getStack(LivingEntity entity, String preset, int index) {
-        Optional<ICuriosItemHandler> maybeCuriosInventory = CuriosApi.getCuriosInventory(entity);
-        return maybeCuriosInventory.map(iCuriosItemHandler -> {
-            for (ICurioStacksHandler value : iCuriosItemHandler.getCurios().values()) {
-                if (value != null) {
-                    for (int i = 0; i < value.getStacks().getSlots(); i++) {
-                        if (value.getStacks().getStackInSlot(i).is(ModuleTool.INFINITY_BACKPACK)) {
-                            return value.getStacks().getStackInSlot(i);
-                        }
-                    }
-                }
-            }
-            return ItemStack.EMPTY;
-        }).orElse(ItemStack.EMPTY);
+        return Access.getStack(entity, preset, index);
     }
 
     public static void setStack(LivingEntity entity, String preset, int index, ItemStack stack) {
-        CuriosApi.getCuriosInventory(entity).map(iCuriosItemHandler -> iCuriosItemHandler.getStacksHandler(preset)).ifPresent(iCurioStacksHandler -> iCurioStacksHandler.get().getStacks().setStackInSlot(index, stack));
+        Access.setStack(entity, preset, index, stack);
     }
 
     @Override
     public void execute(PluginPhase phase) {
         if (phase == PluginPhase.CONSTRUCTION) {
-            /*EventManager.forgeGeneric(AttachCapabilitiesEvent.class, ItemStack.class).process(event -> {
-                AttachCapabilitiesEvent<ItemStack> stackEvent = (AttachCapabilitiesEvent<ItemStack>) event;
-                ItemStack stack = stackEvent.getObject();
-                if (stack.getItem() instanceof MeatFeederItem) {
-                    stackEvent.addCapability(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + "_curios"), new ICapabilityProvider() {
-                        @Override
-                        public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-                            if (cap == CuriosCapability.ITEM) return LazyOptional.of(MeatFeedCurios::new).cast();
-                            return LazyOptional.empty();
-                        }
-                    });
-                }
-                if (stack.getItem() instanceof ItemInfinityBackpack) {
-                    stackEvent.addCapability(ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + "_curios"), new ICapabilityProvider() {
-                        @Override
-                        public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-                            if (cap == CuriosCapability.ITEM)
-                                return LazyOptional.of(InfinityBackpackCurios::new).cast();
-                            return LazyOptional.empty();
-                        }
-                    });
-                }
-            }).subscribe();*/
+            com.hrznstudio.titanium.event.handler.EventManager.mod(net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent.class).process(event ->
+                    event.enqueueWork(Access::registerCurios)).subscribe();
             PlayerInventoryFinder.FINDERS.put(CURIOS, new PlayerInventoryFinder(playerEntity -> 1, (playerEntity, integer) -> getStack(playerEntity, "back", 0), (playerEntity, slot, stack) -> setStack(playerEntity, "back", slot, stack)));
+        }
+        if (phase == PluginPhase.CLIENT_SETUP) {
+            InfinityBackpackCurios.Renderer.register();
         }
     }
 
+    private static final class Access {
+        private static void registerCurios() {
+            CuriosApi.registerCurio(ModuleTool.MEAT_FEEDER.get(), new MeatFeedCurios());
+            CuriosApi.registerCurio(ModuleTool.INFINITY_BACKPACK.get(), new InfinityBackpackCurios());
+        }
+
+        private static ItemStack getStack(LivingEntity entity, String preset, int index) {
+            return CuriosApi.getCuriosInventory(entity).flatMap(handler -> handler.getStacksHandler(preset))
+                    .filter(handler -> index >= 0 && index < handler.getStacks().getSlots())
+                    .map(handler -> handler.getStacks().getStackInSlot(index)).orElse(ItemStack.EMPTY);
+        }
+
+        private static void setStack(LivingEntity entity, String preset, int index, ItemStack stack) {
+            CuriosApi.getCuriosInventory(entity).flatMap(handler -> handler.getStacksHandler(preset))
+                    .filter(handler -> index >= 0 && index < handler.getStacks().getSlots())
+                    .ifPresent(handler -> handler.getStacks().setStackInSlot(index, stack));
+        }
+    }
 }

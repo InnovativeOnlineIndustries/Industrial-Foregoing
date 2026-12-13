@@ -23,13 +23,13 @@
 package com.buuz135.industrial.item;
 
 import com.hrznstudio.titanium.tab.TitaniumTab;
+
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 
 public class MobEssenceToolItem extends IFCustomItem {
 
@@ -39,8 +39,8 @@ public class MobEssenceToolItem extends IFCustomItem {
 
 
     @Override
-    public void onCraftedBy(ItemStack stack, Level worldIn, Player playerIn) {
-        super.onCraftedBy(stack, worldIn, playerIn);
+    public void onCraftedBy(ItemStack stack, Player playerIn) {
+        super.onCraftedBy(stack, playerIn);
         addNBT(stack);
     }
 

@@ -1,31 +1,19 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:hydroponic_bed"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:hydroponic_bed"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "item": "industrialforegoing:fertilizer"
-    },
-    "D": {
-      "item": "minecraft:dirt"
-    },
-    "G": {
-      "tag": "c:gears/gold"
-    },
-    "M": {
-      "tag": "industrialforegoing:machine_frame/simple"
-    },
-    "P": {
-      "tag": "c:plastics"
-    },
-    "S": {
-      "item": "minecraft:iron_hoe"
-    }
+    "B": "industrialforegoing:fertilizer",
+    "D": "minecraft:dirt",
+    "G": "#c:gears/gold",
+    "M": "#industrialforegoing:machine_frame/simple",
+    "P": "#c:plastics",
+    "S": "minecraft:iron_hoe"
   },
   "pattern": [
     "PDP",
@@ -33,7 +21,6 @@
     "GMG"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:hydroponic_bed"
   }
 }

@@ -3,7 +3,6 @@
   "lavaConsume": 250,
   "lavaNeed": 250,
   "output": {
-    "count": 1,
     "id": "minecraft:diorite"
   },
   "waterConsume": 200,

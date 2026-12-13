@@ -24,14 +24,12 @@ package com.buuz135.industrial.entity;
 import com.buuz135.industrial.item.infinity.item.ItemInfinityNuke;
 import com.buuz135.industrial.module.ModuleTool;
 import com.buuz135.industrial.proxy.client.sound.TickeableSound;
-import com.buuz135.industrial.utils.IFAttachments;
 import com.buuz135.industrial.utils.explosion.ExplosionTickHandler;
 import com.buuz135.industrial.utils.explosion.ProcessExplosion;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -44,9 +42,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 
@@ -65,9 +63,7 @@ public class InfinityNukeEntity extends Entity {
     private int radius = 1;
     private int ticksExploding = 1;
     private ProcessExplosion explosionHelper;
-    @OnlyIn(Dist.CLIENT)
     private TickeableSound chargingSound;
-    @OnlyIn(Dist.CLIENT)
     private TickeableSound explodingSound;
 
     public InfinityNukeEntity(EntityType<? extends InfinityNukeEntity> entityTypeIn, Level worldIn) {
@@ -101,10 +97,10 @@ public class InfinityNukeEntity extends Entity {
                 ExplosionTickHandler.processExplosionList.add(explosionHelper);
             }
             setTicksExploding(this.getTicksExploding() + 1);
-            this.updateInWaterStateAndDoFluidPushing();
+            this.updateFluidInteraction();
         }
-        if (this.level().isClientSide && this.getEntityData().get(EXPLODING)) {
-            if (this.level().isClientSide) {
+        if (this.level().isClientSide() && this.getEntityData().get(EXPLODING)) {
+            if (this.level().isClientSide()) {
                 this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY() + 1.1D, this.getZ(), 0.0D, 0.0D, 0.0D);
                 this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, this.level().getBlockState(this.blockPosition().below())), this.getX() + this.level().getRandom().nextDouble() - 0.5, this.getY(), this.getZ() + this.level().getRandom().nextDouble() - 0.5, 0.0D, 0.0D, 0.0D);
             }
@@ -113,21 +109,20 @@ public class InfinityNukeEntity extends Entity {
             this.remove(RemovalReason.KILLED);
             this.onClientRemoval();
         }
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             tickClient();
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void tickClient() {
         if (chargingSound == null && this.getEntityData().get(EXPLODING)) {
-            Minecraft.getInstance().getSoundManager().play(chargingSound = new TickeableSound(this.level(), this.blockPosition(), ModuleTool.NUKE_CHARGING.get(), getRadius(), 10, this.level().random));
+            Minecraft.getInstance().getSoundManager().play(chargingSound = new TickeableSound(this.level(), this.blockPosition(), ModuleTool.NUKE_CHARGING.get(), getRadius(), 10, this.level().getRandom()));
         }
         if (chargingSound != null) {
             chargingSound.setDistance(getRadius());
             chargingSound.increase();
             if (!Minecraft.getInstance().getSoundManager().isActive(chargingSound) && explodingSound == null) {
-                explodingSound = new TickeableSound(this.level(), this.blockPosition(), ModuleTool.NUKE_EXPLOSION.get(), getRadius(), 10, this.level().random);
+                explodingSound = new TickeableSound(this.level(), this.blockPosition(), ModuleTool.NUKE_EXPLOSION.get(), getRadius(), 10, this.level().getRandom());
                 explodingSound.setPitch(1);
                 Minecraft.getInstance().getSoundManager().play(explodingSound);
             }
@@ -144,8 +139,8 @@ public class InfinityNukeEntity extends Entity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
-        compound.put("Original", this.getOriginal().saveOptional(IFAttachments.registryAccess()));
+    protected void addAdditionalSaveData(ValueOutput compound) {
+        compound.store("Original", ItemStack.OPTIONAL_CODEC, this.getOriginal());
         compound.putBoolean("Exploding", this.isExploding());
         compound.putBoolean("Armed", this.isArmed());
         compound.putInt("TicksExploding", this.getTicksExploding());
@@ -153,25 +148,25 @@ public class InfinityNukeEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
-        this.setArmed(compound.getBoolean("Armed"));
-        this.setExploding(compound.getBoolean("Exploding"));
-        this.setOriginal(ItemStack.parseOptional(IFAttachments.registryAccess(), compound.getCompound("Original")));
-        this.setTicksExploding(compound.getInt("TicksExploding"));
-        this.setRadius(compound.getInt("Radius"));
+    protected void readAdditionalSaveData(ValueInput compound) {
+        this.setArmed(compound.getBooleanOr("Armed", false));
+        this.setExploding(compound.getBooleanOr("Exploding", false));
+        this.setOriginal(compound.read("Original", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
+        this.setTicksExploding(compound.getIntOr("TicksExploding", 0));
+        this.setRadius(compound.getIntOr("Radius", 0));
     }
 
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (this.isExploding()) return InteractionResult.SUCCESS;
-        if (player.level().isClientSide && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()) {
+        if (player.level().isClientSide() && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()) {
             arm();
         }
-        if (!player.level().isClientSide && hand == InteractionHand.MAIN_HAND) {
+        if (!player.level().isClientSide() && hand == InteractionHand.MAIN_HAND) {
             if (player.getItemInHand(hand).isEmpty()) {
                 if (player.isShiftKeyDown()) {
-                    ItemHandlerHelper.giveItemToPlayer(player, this.original);
+                    player.getInventory().placeItemBackInInventory(this.original.copy());
                     this.remove(RemovalReason.KILLED);
                     this.onClientRemoval();
                     return InteractionResult.SUCCESS;
@@ -187,17 +182,21 @@ public class InfinityNukeEntity extends Entity {
                 return InteractionResult.SUCCESS;
             }
         }
-        return super.interact(player, hand);
+        return super.interact(player, hand, location);
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void arm() {
-        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(ModuleTool.NUKE_ARMING.get(), SoundSource.BLOCKS, 1, 1, Minecraft.getInstance().level.random, this.blockPosition()));
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(ModuleTool.NUKE_ARMING.get(), SoundSource.BLOCKS, 1, 1, Minecraft.getInstance().level.getRandom(), this.blockPosition()));
     }
 
     @Override
     protected MovementEmission getMovementEmission() {
         return MovementEmission.EVENTS;
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float damage) {
+        return false;
     }
 
     @Override

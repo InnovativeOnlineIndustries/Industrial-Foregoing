@@ -34,6 +34,7 @@ import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleTool;
 import com.buuz135.industrial.proxy.network.BackpackOpenedMessage;
 import com.buuz135.industrial.proxy.network.BackpackSyncMessage;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IFAttachments;
 import com.buuz135.industrial.utils.IndustrialTags;
 import com.buuz135.industrial.worlddata.BackpackDataManager;
@@ -52,6 +53,14 @@ import com.hrznstudio.titanium.network.locator.PlayerInventoryFinder;
 import com.hrznstudio.titanium.network.locator.instance.HeldStackLocatorInstance;
 import com.hrznstudio.titanium.network.locator.instance.InventoryStackLocatorInstance;
 import com.hrznstudio.titanium.recipe.generator.TitaniumShapedRecipeBuilder;
+
+import java.text.NumberFormat;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
+
+import javax.annotation.Nullable;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -61,13 +70,15 @@ import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -90,22 +101,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
-
-import javax.annotation.Nullable;
-import java.text.NumberFormat;
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.Supplier;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 public class ItemInfinityBackpack extends ItemInfinity {
 
@@ -150,11 +154,10 @@ public class ItemInfinityBackpack extends ItemInfinity {
                 ItemStack stack = target.getFinder().getStackGetter().apply(pickupXp.getEntity(), target.getSlot());
                 if (!stack.isEmpty()) {
                     if (stack.getItem() instanceof ItemInfinityBackpack && (getPickUpMode(stack) == 2 || getPickUpMode(stack) == 0)) {
-                        var handlerItem = stack.getCapability(Capabilities.FluidHandler.ITEM);
+                        var handlerItem = ItemAccess.forStack(stack).getCapability(Capabilities.Fluid.ITEM);
                         if (handlerItem != null) {
                             ExperienceOrb entity = pickupXp.getOrb();
-                            if (handlerItem.fill(new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), entity.getValue() * 20), IFluidHandler.FluidAction.SIMULATE) > 0) {
-                                handlerItem.fill(new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), entity.getValue() * 20), IFluidHandler.FluidAction.EXECUTE);
+                            if (FluidUtils.insert(handlerItem, new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), entity.getValue() * 20), false) > 0) {
                                 entity.remove(Entity.RemovalReason.KILLED);
                                 pickupXp.setCanceled(true);
                             }
@@ -238,7 +241,7 @@ public class ItemInfinityBackpack extends ItemInfinity {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player player, InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player player, InteractionHand handIn) {
         ItemStack stack = player.getItemInHand(handIn);
         if (player instanceof ServerPlayer serverPlayer) {
             if (!stack.has(IFAttachments.INFINITY_BACKPACK_ID)) {
@@ -247,11 +250,11 @@ public class ItemInfinityBackpack extends ItemInfinity {
                 stack.set(IFAttachments.INFINITY_BACKPACK_ID, id.toString());
             }
             String id = stack.get(IFAttachments.INFINITY_BACKPACK_ID);
-            IndustrialForegoing.NETWORK.sendTo(new BackpackOpenedMessage(player.getInventory().selected, PlayerInventoryFinder.MAIN), serverPlayer);
+            IndustrialForegoing.NETWORK.sendTo(new BackpackOpenedMessage(player.getInventory().getSelectedSlot(), PlayerInventoryFinder.MAIN), serverPlayer);
             sync(worldIn, id, serverPlayer);
             serverPlayer.openMenu(this, buffer ->
                     LocatorFactory.writePacketBuffer(buffer, new HeldStackLocatorInstance(handIn == InteractionHand.MAIN_HAND)));
-            return InteractionResultHolder.success(player.getItemInHand(handIn));
+            return InteractionResult.SUCCESS;
         }
         if (IndustrialForegoing.CAT_EARS.getPlayers().contains(player.getUUID())) {
             player.getItemInHand(handIn).set(IFAttachments.INFINITY_ITEM_SPECIAL, true);
@@ -260,11 +263,11 @@ public class ItemInfinityBackpack extends ItemInfinity {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level worldIn, Entity entityIn, int itemSlot, boolean isSelected) {
+    public void inventoryTick(ItemStack stack, ServerLevel worldIn, Entity entityIn, EquipmentSlot slot) {
         if (isMagnetEnabled(stack)) {
             for (ItemEntity itemEntity : entityIn.level().getEntitiesOfClass(ItemEntity.class, new AABB(entityIn.getX(), entityIn.getY(), entityIn.getY(), entityIn.getX(), entityIn.getY(), entityIn.getZ()).inflate(5))) {
-                if (entityIn.level().isClientSide && enoughFuel(stack)) {
-                    if (itemEntity.onGround() && worldIn.random.nextInt(5) < 1)
+                if (entityIn.level().isClientSide() && enoughFuel(stack)) {
+                    if (itemEntity.onGround() && worldIn.getRandom().nextInt(5) < 1)
                         itemEntity.level().addParticle(ParticleTypes.PORTAL, itemEntity.getX(), itemEntity.getY() + 0.5, itemEntity.getZ(), 0, -0.5, 0);
                 } else {
                     if (!itemEntity.hasPickUpDelay() && enoughFuel(stack)) {
@@ -274,14 +277,14 @@ public class ItemInfinityBackpack extends ItemInfinity {
                 }
             }
         }
-        if (!entityIn.level().isClientSide && entityIn instanceof Player) {
+        if (!entityIn.level().isClientSide() && entityIn instanceof Player) {
             if (enoughFuel(stack)) {
-                var handlerItem = stack.getCapability(Capabilities.FluidHandler.ITEM);
+                var handlerItem = ItemAccess.forStack(stack).getCapability(Capabilities.Fluid.ITEM);
                 if ((((Player) entityIn).getFoodData().needsFood() || ((Player) entityIn).getFoodData().getSaturationLevel() < 10) && handlerItem != null) {
-                    for (int i = 0; i < handlerItem.getTanks(); i++) {
-                        FluidStack fluidStack = handlerItem.getFluidInTank(i);
+                    for (int i = 0; i < handlerItem.size(); i++) {
+                        FluidStack fluidStack = FluidUtil.getStack(handlerItem, i);
                         if (!fluidStack.isEmpty() && fluidStack.getAmount() >= 400) {
-                            handlerItem.drain(new FluidStack(ModuleCore.MEAT.getSourceFluid(), 400), IFluidHandler.FluidAction.EXECUTE);
+                            FluidUtils.extract(handlerItem, FluidResource.of(ModuleCore.MEAT.getSourceFluid()), 400, false);
                             ((Player) entityIn).getFoodData().eat(1, 1);
                             consumeFuel(stack);
                         }
@@ -319,13 +322,13 @@ public class ItemInfinityBackpack extends ItemInfinity {
                 }
             }
         }
-        super.inventoryTick(stack, worldIn, entityIn, itemSlot, isSelected);
+        super.inventoryTick(stack, worldIn, entityIn, slot);
     }
 
     @Override
-    public IFactory<InfinityTankStorage> getTankConstructor(ItemStack stack) {
+    public IFactory<InfinityTankStorage> getTankConstructor(ItemAccess access) {
         int y = 88;
-        return () -> new InfinityTankStorage(stack,
+        return () -> new InfinityTankStorage(access,
                 new InfinityTankStorage.TankDefinition("biofuel", 1_000_000, -21, y + 25 * 0, fluidStack -> fluidStack.getFluid().isSame(ModuleCore.BIOFUEL.getSourceFluid().get()), true, true, FluidTankComponent.Type.SMALL, new FluidStack(ModuleCore.BIOFUEL.getSourceFluid().get(), 1000)),
                 new InfinityTankStorage.TankDefinition("essence", 1_000_000, -21, y + 25 * 1, fluidStack -> fluidStack.is(IndustrialTags.Fluids.EXPERIENCE), true, true, FluidTankComponent.Type.SMALL, new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), 1000)),
                 new InfinityTankStorage.TankDefinition("meat", 1_000_000, -21, y + 25 * 2, fluidStack -> fluidStack.getFluid().isSame(ModuleCore.MEAT.getSourceFluid().get()), false, true, FluidTankComponent.Type.SMALL, new FluidStack(ModuleCore.MEAT.getSourceFluid().get(), 1000))
@@ -333,33 +336,18 @@ public class ItemInfinityBackpack extends ItemInfinity {
     }
 
     @Override
-    public IFactory<InfinityEnergyStorage> getEnergyConstructor(ItemStack stack) {
-        return () -> new InfinityEnergyStorage(InfinityTier.ARTIFACT.getPowerNeeded(), -21, 24) {
-            @Override
-            public long getLongEnergyStored() {
-                return Math.min(stack.getOrDefault(IFAttachments.INFINITY_ITEM_POWER, 0L), InfinityTier.ARTIFACT.getPowerNeeded());
-            }
-
-            @Override
-            public void setEnergyStored(long energy) {
-                stack.set(IFAttachments.INFINITY_ITEM_POWER, Math.min(energy, InfinityTier.ARTIFACT.getPowerNeeded()));
-            }
-
-            @Override
-            public boolean canReceive() {
-                return ItemInfinity.canCharge(stack);
-            }
-        };
+    public IFactory<InfinityEnergyStorage> getEnergyConstructor(ItemAccess access) {
+        return () -> new InfinityEnergyStorage(InfinityTier.ARTIFACT.getPowerNeeded(), -21, 24, access);
     }
 
     public void handleButtonMessage(int id, Player playerEntity, CompoundTag compound, ItemStack stack) {
         if (id == 4 && playerEntity instanceof ServerPlayer) {
-            String backpackId = compound.getString("Id");
+            String backpackId = compound.getStringOr("Id", "");
             ItemStack cursor = playerEntity.containerMenu.getCarried();
-            boolean shift = compound.getBoolean("Shift");
-            boolean ctrl = compound.getBoolean("Ctrl");
-            int button = compound.getInt("Button");
-            int slot = compound.getInt("Slot");
+            boolean shift = compound.getBooleanOr("Shift", false);
+            boolean ctrl = compound.getBooleanOr("Ctrl", false);
+            int button = compound.getIntOr("Button", 0);
+            int slot = compound.getIntOr("Slot", 0);
             BackpackDataManager dataManager = BackpackDataManager.getData(playerEntity.level());
             BackpackDataManager.BackpackItemHandler handler = dataManager.getBackpack(backpackId);
             ItemStack result = ItemStack.EMPTY;
@@ -454,11 +442,6 @@ public class ItemInfinityBackpack extends ItemInfinity {
     }
 
     @Override
-    public void verifyComponentsAfterLoad(ItemStack stack) {
-        super.verifyComponentsAfterLoad(stack);
-    }
-
-    @Override
     public boolean enoughFuel(ItemStack stack) {
         int i = EnchantmentHelper.getItemEnchantmentLevel(IFAttachments.registryAccess().holderOrThrow(Enchantments.UNBREAKING), stack);
         return getFuelFromStack(stack) >= FUEL_CONSUMPTION * (1 / (i + 1));
@@ -468,21 +451,16 @@ public class ItemInfinityBackpack extends ItemInfinity {
     public void consumeFuel(ItemStack stack) {
         int level = EnchantmentHelper.getItemEnchantmentLevel(IFAttachments.registryAccess().holderOrThrow(Enchantments.UNBREAKING), stack);
         if (getFuelFromStack(stack) >= FUEL_CONSUMPTION * (1 / (level + 1))) {
-            var capability = stack.getCapability(Capabilities.FluidHandler.ITEM);
+            var capability = ItemAccess.forStack(stack).getCapability(Capabilities.Fluid.ITEM);
             if (capability != null) {
-                for (int i = 0; i < capability.getTanks(); i++) {
-                    if (capability.getFluidInTank(i).is(ModuleCore.BIOFUEL.getSourceFluid())) {
-                        capability.drain(new FluidStack(ModuleCore.BIOFUEL.getSourceFluid(), FUEL_CONSUMPTION * (1 / (level + 1))), IFluidHandler.FluidAction.EXECUTE);
+                for (int i = 0; i < capability.size(); i++) {
+                    if (FluidUtil.getStack(capability, i).is(ModuleCore.BIOFUEL.getSourceFluid())) {
+                        FluidUtils.extract(capability, FluidResource.of(ModuleCore.BIOFUEL.getSourceFluid()), FUEL_CONSUMPTION * (1 / (level + 1)), false);
                         return;
                     }
                 }
             }
         }
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return true;
     }
 
     @Override
@@ -518,7 +496,6 @@ public class ItemInfinityBackpack extends ItemInfinity {
         }).orElse(null);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public List<IFactory<? extends IScreenAddon>> getScreenAddons(Supplier<ItemStack> stack) {
         List<IFactory<? extends IScreenAddon>> factory = new ArrayList<>();
@@ -579,7 +556,7 @@ public class ItemInfinityBackpack extends ItemInfinity {
                 }
             });
         }
-        return factory;
+        return new ArrayList<>(factory);
     }
 
     @Override
@@ -600,8 +577,8 @@ public class ItemInfinityBackpack extends ItemInfinity {
     public InteractionResult useOn(UseOnContext context) {
         InteractionResult interactionresult = this.place(new BlockPlaceContext(context));
         if (!interactionresult.consumesAction() && context.getItemInHand().has(DataComponents.FOOD)) {
-            InteractionResult interactionresult1 = super.use(context.getLevel(), context.getPlayer(), context.getHand()).getResult();
-            return interactionresult1 == InteractionResult.CONSUME ? InteractionResult.CONSUME_PARTIAL : interactionresult1;
+            InteractionResult interactionresult1 = super.use(context.getLevel(), context.getPlayer(), context.getHand());
+            return interactionresult1 == InteractionResult.CONSUME ? InteractionResult.CONSUME.withoutItem() : interactionresult1;
         } else {
             return interactionresult;
         }
@@ -642,7 +619,7 @@ public class ItemInfinityBackpack extends ItemInfinity {
                     level.playSound(player, blockpos, this.getPlaceSound(blockstate1, level, blockpos, context.getPlayer()), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);
                     level.gameEvent(GameEvent.BLOCK_PLACE, blockpos, GameEvent.Context.of(player, blockstate1));
                     itemstack.consume(1, player);
-                    return InteractionResult.sidedSuccess(level.isClientSide);
+                    return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
                 }
             }
         }
@@ -699,11 +676,11 @@ public class ItemInfinityBackpack extends ItemInfinity {
             if (!customdata.isEmpty()) {
 
                 if (blockentity != null) {
-                    if (!level.isClientSide && blockentity.onlyOpCanSetNbt() && (player == null || !player.canUseGameMasterBlocks())) {
+                    if (!level.isClientSide() && blockentity.getType().onlyOpCanSetNbt() && (player == null || !player.canUseGameMasterBlocks())) {
                         return false;
                     }
 
-                    return customdata.loadInto(blockentity, level.registryAccess());
+                    return net.minecraft.world.item.component.TypedEntityData.of(blockentity.getType(), customdata.copyTag()).loadInto(blockentity, level.registryAccess());
                 }
             }
 

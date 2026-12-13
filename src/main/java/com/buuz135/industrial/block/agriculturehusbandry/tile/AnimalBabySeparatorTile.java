@@ -25,30 +25,30 @@ package com.buuz135.industrial.block.agriculturehusbandry.tile;
 import com.buuz135.industrial.block.tile.IndustrialAreaWorkingTile;
 import com.buuz135.industrial.block.tile.RangeManager;
 import com.buuz135.industrial.config.machine.agriculturehusbandry.AnimalBabySeparatorConfig;
-import com.buuz135.industrial.gui.component.ItemGuiAddon;
 import com.buuz135.industrial.module.ModuleAgricultureHusbandry;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
 import com.hrznstudio.titanium.api.client.AssetTypes;
-import com.hrznstudio.titanium.api.client.IScreenAddon;
 import com.hrznstudio.titanium.client.screen.addon.StateButtonAddon;
 import com.hrznstudio.titanium.client.screen.addon.StateButtonInfo;
+import com.hrznstudio.titanium.client.screen.asset.IAssetProvider;
 import com.hrznstudio.titanium.component.button.ButtonComponent;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
+
+import java.util.Collections;
+import java.util.List;
+
+import javax.annotation.Nonnull;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
-import javax.annotation.Nonnull;
-import java.util.Collections;
-import java.util.List;
 
 public class AnimalBabySeparatorTile extends IndustrialAreaWorkingTile<AnimalBabySeparatorTile> {
 
@@ -63,12 +63,20 @@ public class AnimalBabySeparatorTile extends IndustrialAreaWorkingTile<AnimalBab
         this.movingAdults = false;
         addButton(new ButtonComponent(42, 20, 18, 18) {
             @Override
-            @OnlyIn(Dist.CLIENT)
-            public List<IFactory<? extends IScreenAddon>> getScreenAddons() {
-                return Collections.singletonList(() -> new StateButtonAddon(this, new StateButtonInfo(0, AssetTypes.ITEM_BACKGROUND, Component.translatable("text.industrialforegoing.display.moving_babies").getString()), new StateButtonInfo(1, AssetTypes.ITEM_BACKGROUND, Component.translatable("text.industrialforegoing.display.moving_adults").getString())) {
+            public List<IFactory<?>> getScreenAddons() {
+                return Collections.singletonList(() -> new StateButtonAddon(this,
+                        new StateButtonInfo(0, AssetTypes.ITEM_BACKGROUND, "text.industrialforegoing.display.moving_babies"),
+                        new StateButtonInfo(1, AssetTypes.ITEM_BACKGROUND, "text.industrialforegoing.display.moving_adults")) {
                     @Override
                     public int getState() {
                         return movingAdults ? 1 : 0;
+                    }
+
+                    @Override
+                    public void drawBackgroundLayer(GuiGraphicsExtractor graphics, Screen screen, IAssetProvider provider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
+                        super.drawBackgroundLayer(graphics, screen, provider, guiX, guiY, mouseX, mouseY, partialTicks);
+                        graphics.item(new ItemStack(movingAdults ? Items.WHEAT : Items.WHEAT_SEEDS),
+                                guiX + getPosX() + 1, guiY + getPosY() + 1);
                     }
                 });
             }
@@ -78,18 +86,6 @@ public class AnimalBabySeparatorTile extends IndustrialAreaWorkingTile<AnimalBab
         }));
         this.maxProgress = AnimalBabySeparatorConfig.maxProgress;
         this.powerPerOperation = AnimalBabySeparatorConfig.powerPerOperation;
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void initClient() {
-        super.initClient();
-        addGuiAddonFactory(() -> new ItemGuiAddon(42, 20) {
-            @Override
-            public ItemStack getItemStack() {
-                return new ItemStack(movingAdults ? Items.WHEAT : Items.WHEAT_SEEDS);
-            }
-        }.withoutTooltip());
     }
 
     @Override
@@ -129,7 +125,7 @@ public class AnimalBabySeparatorTile extends IndustrialAreaWorkingTile<AnimalBab
 
     @Override
     public void loadSettings(Player player, CompoundTag tag) {
-        if (tag.contains("ABS_movingAdults")) this.movingAdults = tag.getBoolean("ABS_movingAdults");
+        if (tag.contains("ABS_movingAdults")) this.movingAdults = tag.getBooleanOr("ABS_movingAdults", false);
         super.loadSettings(player, tag);
     }
 }

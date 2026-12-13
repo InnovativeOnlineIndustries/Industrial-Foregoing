@@ -1,11 +1,12 @@
 package com.buuz135.industrial.proxy.event;
 
 import com.buuz135.industrial.item.MobImprisonmentToolItem;
+
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -20,7 +21,7 @@ public class MobImprisonmentTamableEntitiesHandler {
      */
     @SubscribeEvent
     public void onPlayerInteractEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getLevel().isClientSide) return;
+        if (event.getLevel().isClientSide()) return;
 
         if ((!event.getItemStack().isEmpty() && event.getItemStack().getItem() instanceof MobImprisonmentToolItem item)) {
             var player = event.getEntity();

@@ -22,70 +22,69 @@
 
 package com.buuz135.industrial.proxy.client.event;
 
-import com.buuz135.industrial.item.infinity.InfinityTier;
+import com.buuz135.industrial.block.tile.IndustrialMachineTile;
+import com.buuz135.industrial.item.infinity.ItemInfinity;
 import com.buuz135.industrial.item.infinity.item.ItemInfinityDrill;
-import com.buuz135.industrial.module.ModuleTool;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
-import net.minecraft.client.CameraType;
+import com.hrznstudio.titanium.client.screen.addon.LockableOverlayAddon;
+import com.hrznstudio.titanium.client.screen.container.BasicAddonScreen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
-import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import org.apache.commons.lang3.tuple.Pair;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+
+import java.util.ArrayList;
+import java.util.Comparator;
 
 public class IFClientEvents {
 
     @SubscribeEvent
-    public void blockOverlayEvent(RenderHighlightEvent.Block event) {
-        HitResult hit = event.getTarget();
-        if (hit.getType() == HitResult.Type.BLOCK && Minecraft.getInstance().player.getMainHandItem().getItem().equals(ModuleTool.INFINITY_DRILL.get())) {
-            BlockHitResult blockRayTraceResult = (BlockHitResult) hit;
-            event.setCanceled(true);
-            ItemStack hand = Minecraft.getInstance().player.getMainHandItem();
-            InfinityTier tier = ((ItemInfinityDrill) ModuleTool.INFINITY_DRILL.get()).getSelectedTier(hand);
-            Level world = Minecraft.getInstance().player.getCommandSenderWorld();
-            Pair<BlockPos, BlockPos> area = ((ItemInfinityDrill) ModuleTool.INFINITY_DRILL.get()).getArea(blockRayTraceResult.getBlockPos(), blockRayTraceResult.getDirection(), tier, false);
-            PoseStack stack = new PoseStack();
-            stack.pushPose();
-            Camera info = event.getCamera();
-            //stack.mulPose(Axis.XP.rotationDegrees(info.getXRot()));
-            //stack.mulPose(Axis.YP.rotationDegrees(info.getYRot() + 180));
-            double d0 = info.getPosition().x();
-            double d1 = info.getPosition().y();
-            double d2 = info.getPosition().z();
-            VertexConsumer builder = Minecraft.getInstance().renderBuffers().outlineBufferSource().getBuffer(RenderType.lines());
-            BlockPos.betweenClosed(area.getLeft(), area.getRight()).forEach(blockPos -> {
-                VoxelShape shape = world.getBlockState(blockPos).getShape(world, blockPos);
-                if (shape != null && !shape.isEmpty() && !world.isEmptyBlock(blockPos) && world.getBlockState(blockPos).getDestroySpeed(world, blockPos) >= 0 && !(world.getBlockState(blockPos).getBlock() instanceof LiquidBlock) && !(world.getBlockState(blockPos).getBlock() instanceof LiquidBlock)) {
-                    LevelRenderer.renderLineBox(stack, builder, shape.bounds().move(blockPos.getX() - d0, blockPos.getY() - d1, blockPos.getZ() - d2), 0, 0, 0, 0.35F);
-                }
-            });
-            stack.popPose();
+    public void onMachineScreenInit(ScreenEvent.Init.Post event) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && event.getScreen() instanceof BasicAddonScreen screen
+                && screen.getMenu().getLocatorInstance().locale(player).filter(IndustrialMachineTile.class::isInstance).isPresent()) {
+            screen.getAddons().sort(Comparator.comparing(addon -> addon instanceof LockableOverlayAddon));
         }
     }
 
     @SubscribeEvent
-    public void onRenderPre(RenderPlayerEvent.Pre event) {
-        // todo: test if rewards are rendering.
-        //event.getRenderer().addLayer(new ContributorsCatEarsRender(event.getRenderer()));
-        if (Minecraft.getInstance().player == null) return;
-        if (event.getEntity().getUUID().equals(Minecraft.getInstance().player.getUUID()) && Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON)
-            return;
-        if (event.getEntity().getItemInHand(InteractionHand.MAIN_HAND).getItem().equals(ModuleTool.INFINITY_DRILL))
-            event.getEntity().startUsingItem(InteractionHand.MAIN_HAND);
-        else if (event.getEntity().getItemInHand(InteractionHand.OFF_HAND).getItem().equals(ModuleTool.INFINITY_DRILL))
-            event.getEntity().startUsingItem(InteractionHand.OFF_HAND);
+    public void blockOverlayEvent(ExtractBlockOutlineRenderStateEvent event) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !(player.getMainHandItem().getItem() instanceof ItemInfinityDrill drill)) return;
+
+        var hit = event.getHitResult();
+        var tier = ItemInfinity.getSelectedTier(player.getMainHandItem());
+        var area = drill.getArea(hit.getBlockPos(), hit.getDirection(), tier, false);
+        var level = event.getLevel();
+        var outlines = new ArrayList<Outline>();
+        for (var pos : BlockPos.betweenClosed(area.getLeft(), area.getRight())) {
+            var state = level.getBlockState(pos);
+            if (state.isAir() || state.getBlock() instanceof LiquidBlock || state.getDestroySpeed(level, pos) < 0)
+                continue;
+            var shape = state.getShape(level, pos);
+            if (!shape.isEmpty()) outlines.add(new Outline(pos.immutable(), shape));
+        }
+
+        var camera = event.getCamera().position();
+        var outline = event.getLevelRenderState().blockOutlineRenderState;
+        int color = outline != null && outline.highContrast() ? 0xFF580061 : ARGB.black(89);
+        float width = Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth;
+        event.addCustomRenderer((state, buffer, poses, translucent, levelState) -> {
+            var lines = buffer.getBuffer(RenderTypes.lines());
+            for (var entry : outlines) {
+                var pos = entry.pos();
+                ShapeRenderer.renderShape(poses, lines, entry.shape(), pos.getX() - camera.x, pos.getY() - camera.y,
+                        pos.getZ() - camera.z, color, width);
+            }
+            return true;
+        });
+    }
+
+    private record Outline(BlockPos pos, VoxelShape shape) {
     }
 }

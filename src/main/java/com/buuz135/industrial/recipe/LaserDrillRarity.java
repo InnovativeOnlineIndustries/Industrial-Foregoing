@@ -26,6 +26,11 @@ import com.hrznstudio.titanium.network.CompoundSerializableDataHandler;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import java.util.List;
+
+import javax.annotation.Nullable;
+
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -35,9 +40,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.neoforged.neoforge.common.Tags;
-
-import javax.annotation.Nullable;
-import java.util.List;
 
 public record LaserDrillRarity(BiomeRarity biomeRarity, DimensionRarity dimensionRarity, int depth_min, int depth_max,
                                int weight) {
@@ -53,9 +55,9 @@ public record LaserDrillRarity(BiomeRarity biomeRarity, DimensionRarity dimensio
 
     public static void init() {
         CompoundSerializableDataHandler.map(LaserDrillRarity.class, buf -> {
-            return buf.readJsonWithCodec(CODEC);
+            return buf.readWithCodecTrusted(net.minecraft.nbt.NbtOps.INSTANCE, CODEC);
         }, (buf, laserDrillRarity) -> {
-            buf.writeJsonWithCodec(CODEC, laserDrillRarity);
+            buf.writeWithCodec(net.minecraft.nbt.NbtOps.INSTANCE, CODEC, laserDrillRarity);
         });
     }
 
@@ -72,11 +74,11 @@ public record LaserDrillRarity(BiomeRarity biomeRarity, DimensionRarity dimensio
 
     private static boolean checkForDimension(Level level, LaserDrillRarity rarity, DimensionType dimensionType) {
         if (dimensionType == null) return false;
-        var registry = level.registryAccess().registry(Registries.DIMENSION_TYPE).orElse(null);
+        var registry = level.registryAccess().lookup(Registries.DIMENSION_TYPE).orElse(null);
         if (registry == null) return false;
         return rarity.dimensionRarity().whitelist().isEmpty() ?
-                rarity.dimensionRarity().blacklist().stream().noneMatch(dimensionTypeResourceKey -> registry.get(dimensionTypeResourceKey).equals(dimensionType))
-                : rarity.dimensionRarity().whitelist().stream().anyMatch(dimensionTypeResourceKey -> registry.get(dimensionTypeResourceKey).equals(dimensionType));
+                rarity.dimensionRarity().blacklist().stream().noneMatch(dimensionTypeResourceKey -> registry.get(dimensionTypeResourceKey).map(holder -> holder.value().equals(dimensionType)).orElse(false))
+                : rarity.dimensionRarity().whitelist().stream().anyMatch(dimensionTypeResourceKey -> registry.get(dimensionTypeResourceKey).map(holder -> holder.value().equals(dimensionType)).orElse(false));
     }
 
     private static boolean checkForBiome(LaserDrillRarity rarity, Holder<Biome> biome) {

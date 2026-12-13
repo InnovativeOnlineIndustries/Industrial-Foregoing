@@ -24,15 +24,13 @@ package com.buuz135.industrial.item;
 
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.recipe.DissolutionChamberRecipe;
+import com.buuz135.industrial.utils.CraftingUtils;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
-import org.spongepowered.asm.mixin.Mutable;
 
 import java.util.List;
 import java.util.Optional;
@@ -49,11 +47,11 @@ public class LaserLensItem extends IFCustomItem {
     @Override
     public void registerRecipe(RecipeOutput consumer) {
         DissolutionChamberRecipe.createRecipe(consumer, color.getName() + "_laser_lens", new DissolutionChamberRecipe(List.of(
-                Ingredient.of(Tags.Items.GLASS_PANES),
-                Ingredient.of(Tags.Items.GLASS_PANES),
-                Ingredient.of(Tags.Items.GLASS_PANES),
-                Ingredient.of(Tags.Items.GLASS_PANES),
-                Ingredient.of(color.getTag())
+                CraftingUtils.ingredient(Tags.Items.GLASS_PANES),
+                CraftingUtils.ingredient(Tags.Items.GLASS_PANES),
+                CraftingUtils.ingredient(Tags.Items.GLASS_PANES),
+                CraftingUtils.ingredient(Tags.Items.GLASS_PANES),
+                CraftingUtils.ingredient(color.getTag())
         ), new FluidStack(ModuleCore.LATEX.getSourceFluid().get(), 250), 100, Optional.of(new ItemStack(this)), Optional.empty()));
 
     }

@@ -25,6 +25,7 @@ package com.buuz135.industrial.plugin.jei.category;
 import com.buuz135.industrial.block.resourceproduction.tile.DyeMixerTile;
 import com.buuz135.industrial.config.machine.resourceproduction.DyeMixerConfig;
 import com.buuz135.industrial.module.ModuleResourceProduction;
+import com.buuz135.industrial.utils.ColorUtils;
 import com.buuz135.industrial.utils.Reference;
 import com.hrznstudio.titanium.api.client.AssetTypes;
 import com.hrznstudio.titanium.client.screen.addon.EnergyBarScreenAddon;
@@ -45,10 +46,9 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.tuple.Pair;
@@ -59,10 +59,9 @@ import java.util.List;
 import java.util.Locale;
 
 public class DyeMixerCategory implements IRecipeCategory<DyeMixerCategory.Recipe> {
-    public record Recipe(int red, int green, int blue, int dye) {
-        public Item dyeItem() {
-            return DyeItem.byColor(DyeColor.byId(this.dye));
-        }
+    @Override
+    public int getWidth() {
+        return getBackground().getWidth();
     }
     public static final RecipeType<Recipe> RECIPE_TYPE = RecipeType.create(Reference.MOD_ID, "dummy/dye_mixer", Recipe.class);
 
@@ -83,23 +82,16 @@ public class DyeMixerCategory implements IRecipeCategory<DyeMixerCategory.Recipe
     }
 
     @Override
-    public IDrawable getBackground() {
+    public int getHeight() {
+        return getBackground().getHeight();
+    }
+
+    private IDrawable getBackground() {
         return helper.createBlankDrawable(112, 60);
     }
 
     @Override
-    public IDrawable getIcon() {
-        return null;
-    }
-
-    @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, Recipe recipe, IFocusGroup focuses) {
-        ItemStack dye = new ItemStack(recipe.dyeItem());
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 92, 5).addIngredient(VanillaTypes.ITEM_STACK, dye);
-    }
-
-    @Override
-    public void draw(Recipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY) {
+    public void draw(Recipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
         IRecipeCategory.super.draw(recipe, recipeSlotsView, guiGraphics, mouseX, mouseY);
 
         AssetUtil.drawAsset(guiGraphics, Minecraft.getInstance().screen, DefaultAssetProvider.DEFAULT_PROVIDER.getAsset(AssetTypes.ENERGY_BACKGROUND), 0, 3);
@@ -138,6 +130,23 @@ public class DyeMixerCategory implements IRecipeCategory<DyeMixerCategory.Recipe
 
         int consumed = DyeMixerConfig.powerPerTick * 100;
         EnergyBarScreenAddon.drawForeground(guiGraphics, Minecraft.getInstance().screen, DefaultAssetProvider.DEFAULT_PROVIDER, 0, 3, 0, 0, consumed, Math.max(DyeMixerConfig.maxStoredPower, consumed));
+    }
+
+    @Override
+    public IDrawable getIcon() {
+        return null;
+    }
+
+    @Override
+    public void setRecipe(IRecipeLayoutBuilder builder, Recipe recipe, IFocusGroup focuses) {
+        ItemStack dye = new ItemStack(recipe.dyeItem());
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 92, 5).addIngredient(VanillaTypes.ITEM_STACK, dye);
+    }
+
+    public record Recipe(int red, int green, int blue, int dye) {
+        public Item dyeItem() {
+            return ColorUtils.dyeItem(DyeColor.byId(this.dye));
+        }
     }
 
     @Override

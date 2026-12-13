@@ -1,48 +1,26 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:processing_addon_tier_1"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:processing_addon_tier_1"
     }
   ],
   "type": "industrialforegoing:dissolution_chamber",
   "input": [
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:glass_pane"
-    },
-    {
-      "item": "minecraft:glass_pane"
-    },
-    {
-      "tag": "c:gears/gold"
-    },
-    {
-      "tag": "c:gears/gold"
-    },
-    {
-      "item": "minecraft:furnace"
-    },
-    {
-      "item": "minecraft:crafting_table"
-    }
+    "minecraft:redstone",
+    "minecraft:redstone",
+    "minecraft:glass_pane",
+    "minecraft:glass_pane",
+    "#c:gears/gold",
+    "#c:gears/gold",
+    "minecraft:furnace",
+    "minecraft:crafting_table"
   ],
   "inputFluid": {
     "amount": 1000,
-    "fluid": "industrialforegoing:latex"
+    "ingredient": "industrialforegoing:latex"
   },
   "output": {
-    "components": {
-      "titanium:augments": {
-        "Processing": 2.0
-      }
-    },
-    "count": 1,
     "id": "industrialforegoing:processing_addon_tier_1"
   },
   "processingTime": 200

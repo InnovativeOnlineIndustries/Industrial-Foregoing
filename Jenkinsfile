@@ -1,10 +1,10 @@
 #!/usr/bin/env groovy
-def releaseBranch = "release-1.21";
+def releaseBranch = "release-26.1";
 
 pipeline {
     agent any
     tools {
-        jdk "jdk-21"
+        jdk "jdk-25"
     }
     environment {
         CURSE_API = credentials('curseforge_api_key')

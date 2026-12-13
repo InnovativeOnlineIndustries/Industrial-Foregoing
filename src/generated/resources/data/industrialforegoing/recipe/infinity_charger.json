@@ -1,28 +1,18 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:infinity_charger"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:infinity_charger"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "tag": "c:gears/diamond"
-    },
-    "m": {
-      "tag": "industrialforegoing:machine_frame/advanced"
-    },
-    "o": {
-      "item": "minecraft:redstone_block"
-    },
-    "p": {
-      "tag": "c:plastics"
-    },
-    "r": {
-      "item": "minecraft:repeater"
-    }
+    "c": "#c:gears/diamond",
+    "m": "#industrialforegoing:machine_frame/advanced",
+    "o": "minecraft:redstone_block",
+    "p": "#c:plastics",
+    "r": "minecraft:repeater"
   },
   "pattern": [
     "ppp",
@@ -30,7 +20,6 @@
     "omo"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:infinity_charger"
   }
 }

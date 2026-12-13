@@ -26,6 +26,7 @@ import com.buuz135.industrial.config.machine.resourceproduction.WashingFactoryCo
 import com.buuz135.industrial.fluid.OreTitaniumFluidType;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleResourceProduction;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
@@ -35,13 +36,13 @@ import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import com.hrznstudio.titanium.container.addon.IContainerAddon;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 
 import javax.annotation.Nonnull;
 import java.util.Collections;
@@ -63,7 +64,7 @@ public class WashingFactoryTile extends IndustrialProcessingTile<WashingFactoryT
                 .setInputFilter((stack, integer) -> {
                     if (!stack.is(Tags.Items.RAW_MATERIALS)) return false;
 
-                    for (ResourceLocation resourceLocation : stack.getTags().map(TagKey::location).toList()) {
+                    for (Identifier resourceLocation : stack.typeHolder().tags().map(TagKey::location).toList()) {
                         if (resourceLocation.toString().startsWith("c:raw_materials/") && OreTitaniumFluidType.isValid(resourceLocation)) {
                             return true;
                         }
@@ -71,14 +72,18 @@ public class WashingFactoryTile extends IndustrialProcessingTile<WashingFactoryT
                     return false;
                 })
         );
-        addTank(this.meatInput = (SidedFluidTankComponent<WashingFactoryTile>) new SidedFluidTankComponent<WashingFactoryTile>("meat", WashingFactoryConfig.maxTankSize, 70, 20, 1)
+        addTank(this.meatInput = (SidedFluidTankComponent<WashingFactoryTile>) new SidedFluidTankComponent<WashingFactoryTile>("meat", WashingFactoryConfig.maxTankSize, 70, 20, 1) {
+                    @Override
+                    public boolean isValid(int index, FluidResource resource) {
+                        return resource.getFluid().isSame(ModuleCore.MEAT.getSourceFluid().get());
+                    }
+                }
                 .setColor(DyeColor.BROWN)
                 .setTankAction(FluidTankComponent.Action.FILL)
-                .setValidator(fluidStack -> fluidStack.getFluid().isSame(ModuleCore.MEAT.getSourceFluid().get()))
         );
         addTank(this.meatOutput = (SidedFluidTankComponent<WashingFactoryTile>) new SidedFluidTankComponent<WashingFactoryTile>("output", WashingFactoryConfig.maxOutputSize, 135, 20, 2) {
                     @Override
-                    protected void onContentsChanged() {
+                    protected void onContentsChanged(int index, FluidStack previousContents) {
                         syncObject(WashingFactoryTile.this.meatOutput);
                     }
 
@@ -95,21 +100,21 @@ public class WashingFactoryTile extends IndustrialProcessingTile<WashingFactoryT
     @Override
     public boolean canIncrease() {
         if (this.input.getStackInSlot(0).isEmpty()) return false;
-        ResourceLocation resourceLocation = ItemStackUtils.getOreTag(this.input.getStackInSlot(0));
+        Identifier resourceLocation = ItemStackUtils.getOreTag(this.input.getStackInSlot(0));
         if (resourceLocation == null) return false;
         FluidStack output = OreTitaniumFluidType.getFluidWithTag(ModuleCore.RAW_ORE_MEAT, 100, resourceLocation);
-        return this.meatInput.getFluidAmount() >= 100 && this.meatOutput.fillForced(output, IFluidHandler.FluidAction.SIMULATE) == 100;
+        return this.meatInput.getFluidAmount() >= 100 && FluidUtils.insertForced(this.meatOutput, output, true) == 100;
     }
 
     @Override
     public Runnable onFinish() {
         return () -> {
             if (!this.input.getStackInSlot(0).isEmpty()) {
-                ResourceLocation resourceLocation = ItemStackUtils.getOreTag(this.input.getStackInSlot(0));
-                this.meatInput.drainForced(100, IFluidHandler.FluidAction.EXECUTE);
+                Identifier resourceLocation = ItemStackUtils.getOreTag(this.input.getStackInSlot(0));
+                FluidUtils.extractForced(this.meatInput, 100, false);
                 FluidStack output = OreTitaniumFluidType.getFluidWithTag(ModuleCore.RAW_ORE_MEAT, 100, resourceLocation);
                 this.input.getStackInSlot(0).shrink(1);
-                this.meatOutput.fillForced(output, IFluidHandler.FluidAction.EXECUTE);
+                FluidUtils.insertForced(this.meatOutput, output, false);
             }
         };
     }

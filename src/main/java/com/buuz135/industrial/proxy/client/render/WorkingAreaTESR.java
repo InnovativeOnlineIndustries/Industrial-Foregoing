@@ -23,120 +23,70 @@
 package com.buuz135.industrial.proxy.client.render;
 
 import com.buuz135.industrial.block.tile.IndustrialAreaWorkingTile;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.shapes.VoxelShape;
-import org.joml.Matrix4f;
+import net.minecraft.world.phys.Vec3;
 
-import java.awt.*;
+public class WorkingAreaTESR implements BlockEntityRenderer<IndustrialAreaWorkingTile, WorkingAreaTESR.State> {
 
-public class WorkingAreaTESR implements BlockEntityRenderer<IndustrialAreaWorkingTile> {
-
-
-    private static RenderType AREA_TYPE = createRenderType();
-
-    public static RenderType createRenderType() {
-        RenderType.CompositeState state = RenderType.CompositeState.builder()
-                .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionColorShader))
-                .setTransparencyState(new RenderStateShard.TransparencyStateShard("translucent_transparency", () -> {
-                    RenderSystem.enableBlend();
-                    RenderSystem.depthMask(false);
-                    RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-                }, () -> {
-                    RenderSystem.disableBlend();
-                    RenderSystem.depthMask(true);
-                    RenderSystem.defaultBlendFunc();
-                })).createCompositeState(true);
-        return RenderType.create("working_area_render", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, false, true, state);
-    }
-
-
-    public WorkingAreaTESR(BlockEntityRendererProvider.Context p_173540_) {
+    public WorkingAreaTESR(BlockEntityRendererProvider.Context context) {
 
     }
 
     @Override
-    public void render(IndustrialAreaWorkingTile tileEntityIn, float p_225616_2_, PoseStack stack, MultiBufferSource renderTypeBuffer, int p_225616_5_, int p_225616_6_) {
-        if (tileEntityIn == null || !tileEntityIn.isShowingArea()) return;
-        VoxelShape shape = tileEntityIn.getWorkingArea();
-
-
-        RenderSystem.lineWidth(Math.max(2.5F, (float) Minecraft.getInstance().getWindow().getWidth() / 1920.0F * 2.5F));
-
-        BlockPos blockpos = tileEntityIn.getBlockPos();
-        Color color = new Color(Math.abs(blockpos.getX() % 255), Math.abs(blockpos.getY() % 255), Math.abs(blockpos.getZ() % 255));
-
-        VertexConsumer builder = renderTypeBuffer.getBuffer(RenderType.lines());
-        LevelRenderer.renderLineBox(stack, builder, shape.bounds().inflate(0.001).move((double) -blockpos.getX(), (double) -blockpos.getY(), (double) -blockpos.getZ()), (float) color.getRed() / 255f, (float) color.getGreen() / 255f, (float) color.getBlue() / 255f, 0.5F);
-        renderFaces(stack, renderTypeBuffer, shape.bounds().inflate(0.001), (double) -blockpos.getX(), (double) -blockpos.getY(), (double) -blockpos.getZ(), (float) color.getRed() / 255f, (float) color.getGreen() / 255f, (float) color.getBlue() / 255f, 0.3F);
-
+    public State createRenderState() {
+        return new State();
     }
 
     @Override
-    public boolean shouldRenderOffScreen(IndustrialAreaWorkingTile te) {
+    public void extractRenderState(IndustrialAreaWorkingTile tile, State state, float partialTick, Vec3 cameraPosition,
+                                   ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(tile, state, partialTick, cameraPosition, breakProgress);
+        if (tile.isShowingArea()) {
+            var area = tile.getWorkingArea();
+            state.area = area.isEmpty() ? null : area.bounds().inflate(0.001);
+        } else {
+            state.area = null;
+        }
+    }
+
+    @Override
+    public void submit(State state, PoseStack stack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.area == null) return;
+        BlockPos pos = state.blockPos;
+        int red = Math.abs(pos.getX() % 255);
+        int green = Math.abs(pos.getY() % 255);
+        int blue = Math.abs(pos.getZ() % 255);
+        int outline = ARGB.color(128, red, green, blue);
+        int fill = ARGB.color(77, red, green, blue);
+        Gizmos.cuboid(state.area, GizmoStyle.strokeAndFill(outline, 2.5F, fill));
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen() {
         return true;
-    }
-
-    private void renderFaces(PoseStack stack, MultiBufferSource renderTypeBuffer, AABB pos, double x, double y, double z, float red, float green, float blue, float alpha) {
-
-        float x1 = (float) (pos.minX + x);
-        float x2 = (float) (pos.maxX + x);
-        float y1 = (float) (pos.minY + y);
-        float y2 = (float) (pos.maxY + y);
-        float z1 = (float) (pos.minZ + z);
-        float z2 = (float) (pos.maxZ + z);
-
-        Matrix4f matrix = stack.last().pose();
-        VertexConsumer buffer;
-
-        buffer = renderTypeBuffer.getBuffer(AREA_TYPE);
-
-        buffer.addVertex(matrix, x1, y1, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x1, y2, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y2, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y1, z1).setColor(red, green, blue, alpha);
-
-        buffer.addVertex(matrix, x1, y1, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y1, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y2, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x1, y2, z2).setColor(red, green, blue, alpha);
-
-
-        buffer.addVertex(matrix, x1, y1, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y1, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y1, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x1, y1, z2).setColor(red, green, blue, alpha);
-
-        buffer.addVertex(matrix, x1, y2, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x1, y2, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y2, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y2, z1).setColor(red, green, blue, alpha);
-
-
-        buffer.addVertex(matrix, x1, y1, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x1, y1, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x1, y2, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x1, y2, z1).setColor(red, green, blue, alpha);
-
-        buffer.addVertex(matrix, x2, y1, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y2, z1).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y2, z2).setColor(red, green, blue, alpha);
-        buffer.addVertex(matrix, x2, y1, z2).setColor(red, green, blue, alpha);
-
     }
 
     @Override
     public AABB getRenderBoundingBox(IndustrialAreaWorkingTile blockEntity) {
-        return blockEntity.getWorkingArea().bounds();
+        if (blockEntity.isShowingArea()) {
+            var area = blockEntity.getWorkingArea();
+            if (!area.isEmpty()) return area.bounds().inflate(0.001);
+        }
+        return BlockEntityRenderer.super.getRenderBoundingBox(blockEntity);
+    }
+
+    public static class State extends BlockEntityRenderState {
+        private AABB area;
     }
 }

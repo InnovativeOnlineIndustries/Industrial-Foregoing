@@ -22,62 +22,63 @@
 
 package com.buuz135.industrial.plugin.curios;
 
-import com.buuz135.industrial.item.infinity.item.ItemInfinityBackpack;
 import com.buuz135.industrial.module.ModuleTool;
-import com.buuz135.industrial.plugin.CuriosPlugin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.client.ICurioRenderer;
-import top.theillusivec4.curios.api.type.capability.ICurio;
+import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
-public class InfinityBackpackCurios implements ICurio, ICurioRenderer {
+public class InfinityBackpackCurios implements ICurioItem {
 
     @Override
-    public boolean canEquip(SlotContext identifier) {
-        return identifier.identifier().equals("back");
+    public boolean canEquip(SlotContext context, ItemStack stack) {
+        return context.identifier().equals("back");
     }
 
     @Override
-    public ItemStack getStack() {
-        return new ItemStack(ModuleTool.INFINITY_BACKPACK.get());
-    }
-
-    @Override
-    public void curioTick(SlotContext slotContext) {
-        LivingEntity livingEntity = slotContext.entity();
-        ItemStack stack = CuriosPlugin.getStack(livingEntity, "back", 0);
-        if (stack.getItem() instanceof ItemInfinityBackpack) {
-            ModuleTool.INFINITY_BACKPACK.get().inventoryTick(stack, livingEntity.level(), livingEntity, 0, false);
+    public void curioTick(SlotContext context, ItemStack stack) {
+        var entity = context.entity();
+        if (entity.level() instanceof ServerLevel level) {
+            ModuleTool.INFINITY_BACKPACK.get().inventoryTick(stack, level, entity, null);
         }
     }
 
-    @Override
-    public <T extends LivingEntity, M extends EntityModel<T>> void render(ItemStack stack, SlotContext slotContext, PoseStack matrixStack, RenderLayerParent<T, M> renderLayerParent, MultiBufferSource renderTypeBuffer, int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        LivingEntity entity = slotContext.entity();
-        ItemStack itemStack = CuriosPlugin.getStack(entity, "back", 0);
-        if (itemStack.getItem() instanceof ItemInfinityBackpack) {
-            matrixStack.pushPose();
-            if (entity.isCrouching()) {
-                matrixStack.translate(0D, 0.2D, 0D);
-                matrixStack.mulPose(Axis.XP.rotationDegrees((float) (90F / Math.PI)));
-            }
-            matrixStack.mulPose(Axis.XP.rotationDegrees(180));
-            //matrixStack.translate(0,0.25,0.265);
-            matrixStack.translate(0, -0.4, -0.2);
-            matrixStack.scale(0.65f, 0.65f, 0.65f);
+    public static final class Renderer implements ICurioRenderer {
+        public static void register() {
+            top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(ModuleTool.INFINITY_BACKPACK.get(), Renderer::new);
+        }
 
-            Minecraft.getInstance().getItemRenderer().render(itemStack, ItemDisplayContext.FIXED, true, matrixStack, renderTypeBuffer, light, OverlayTexture.NO_OVERLAY, (BakedModel) renderLayerParent.getModel());
-            matrixStack.popPose();
+        @Override
+        public <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void render(
+                ItemStack stack, SlotContext context, PoseStack pose, SubmitNodeCollector collector, int light,
+                S state, RenderLayerParent<S, M> parent, EntityRendererProvider.Context rendererContext, float yaw, float pitch) {
+            var entity = context.entity();
+            var item = new ItemStackRenderState();
+            Minecraft.getInstance().getItemModelResolver().updateForLiving(item, stack, ItemDisplayContext.FIXED, entity);
+            pose.pushPose();
+            if (entity.isCrouching()) {
+                pose.translate(0, 0.2, 0);
+                pose.mulPose(Axis.XP.rotationDegrees((float) (90F / Math.PI)));
+            }
+            pose.mulPose(Axis.XP.rotationDegrees(180));
+            pose.translate(0, -0.4, -0.2);
+            pose.scale(0.65F, 0.65F, 0.65F);
+            item.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            pose.popPose();
         }
     }
 }

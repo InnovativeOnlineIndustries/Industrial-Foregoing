@@ -25,9 +25,9 @@ public class StoneWorkGeneratorEmiRecipe extends CustomEmiRecipe {
     private final RecipeHolder<StoneWorkGenerateRecipe> recipe;
 
     public StoneWorkGeneratorEmiRecipe(RecipeHolder<StoneWorkGenerateRecipe> recipe) {
-        super(recipe.id(), IFEmiPlugin.STONE_WORK_GENERATOR,
+        super(recipe.id().identifier(), IFEmiPlugin.STONE_WORK_GENERATOR,
                 List.of(),
-                fromOutput(EmiStack.of(recipe.value().output)));
+                fromOutput(EmiStack.of(recipe.value().getOutput())));
         this.recipe = recipe;
     }
 
@@ -60,7 +60,7 @@ public class StoneWorkGeneratorEmiRecipe extends CustomEmiRecipe {
             lines.add(Component.literal(ChatFormatting.YELLOW + " - " + ChatFormatting.DARK_GRAY + recipe.value().lavaConsume + ChatFormatting.DARK_AQUA + LangUtil.getString("tooltip.industrialforegoing.mb_of", LangUtil.getString("block.minecraft.lava"))));
             int y = 0;
             for (Component line : lines) {
-                draw.drawString(Minecraft.getInstance().font, line.getString(), 36, y * Minecraft.getInstance().font.lineHeight, 0xFFFFFFFF, false);
+                draw.text(Minecraft.getInstance().font, line.getString(), 36, y * Minecraft.getInstance().font.lineHeight, 0xFFFFFFFF, false);
                 ++y;
             }
 

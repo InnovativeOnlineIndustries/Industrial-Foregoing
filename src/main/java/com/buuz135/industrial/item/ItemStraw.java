@@ -23,6 +23,7 @@
 package com.buuz135.industrial.item;
 
 import com.buuz135.industrial.api.straw.StrawHandler;
+import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IndustrialTags;
 import com.buuz135.industrial.utils.StrawUtils;
 import com.hrznstudio.titanium.recipe.generator.TitaniumShapedRecipeBuilder;
@@ -31,11 +32,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -49,7 +49,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 
 import javax.annotation.Nonnull;
 import java.util.Optional;
@@ -65,7 +67,7 @@ public class ItemStraw extends IFCustomItem {
     @Override
     @Nonnull
     public ItemStack finishUsingItem(@Nonnull ItemStack heldStack, Level world, LivingEntity entity) {
-        if (!world.isClientSide && entity instanceof Player) {
+        if (!world.isClientSide() && entity instanceof Player) {
             Player player = (Player) entity;
             HitResult result = getPlayerPOVHitResult(world, player, ClipContext.Fluid.SOURCE_ONLY);
             if (result != null && result.getType() == HitResult.Type.BLOCK) {
@@ -77,26 +79,26 @@ public class ItemStraw extends IFCustomItem {
                 if (fluidState != Fluids.EMPTY.defaultFluidState() && block instanceof BucketPickup && fluidState.isSource()) {
                     StrawUtils.getStrawHandler(fluidState.getType()).ifPresent(handler -> {
                         ItemStack stack = ((BucketPickup) block).pickupBlock(player, world, pos, state);
-                        var iFluidHandlerItem = stack.getCapability(Capabilities.FluidHandler.ITEM);
-                        if (iFluidHandlerItem != null && !iFluidHandlerItem.getFluidInTank(0).isEmpty()) {
-                            handler.onDrink(world, pos, iFluidHandlerItem.getFluidInTank(0).getFluid(), player, false);
+                        var iFluidHandlerItem = ItemAccess.forStack(stack).getCapability(Capabilities.Fluid.ITEM);
+                        if (iFluidHandlerItem != null && !FluidUtil.getStack(iFluidHandlerItem, 0).isEmpty()) {
+                            handler.onDrink(world, pos, FluidUtil.getStack(iFluidHandlerItem, 0).getFluid(), player, false);
                         }
                     });
                     return heldStack;
                 }
-                var handler = world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
+                var handler = world.getCapability(Capabilities.Fluid.BLOCK, pos, null);
                 if (handler != null) {
-                        int tanks = handler.getTanks();
+                    int tanks = handler.size();
                         for (int i = 0; i < tanks; i++) {
-                            FluidStack stack = handler.getFluidInTank(i);
+                            FluidStack stack = FluidUtil.getStack(handler, i);
                             if (!stack.isEmpty()) {
                                 Fluid fluidInstance = stack.getFluid();
                                 Optional<StrawHandler> strawHandler = StrawUtils.getStrawHandler(fluidInstance);
                                 if (fluidInstance != null && strawHandler.isPresent() && stack.getAmount() >= 1000) {
-                                    FluidStack out = handler.drain(1000, IFluidHandler.FluidAction.SIMULATE);
+                                    FluidStack out = FluidUtils.extract(handler, FluidResource.of(stack), 1000, true);
                                     if (!out.isEmpty() && out.getAmount() >= 1000) {
                                         strawHandler.ifPresent(straw -> straw.onDrink(world, pos, out.getFluid(), player, true));
-                                        handler.drain(1000, IFluidHandler.FluidAction.EXECUTE);
+                                        FluidUtils.extract(handler, FluidResource.of(stack), 1000, false);
                                     }
                                 }
                             }
@@ -110,7 +112,7 @@ public class ItemStraw extends IFCustomItem {
 
     @Override
     @Nonnull
-    public InteractionResultHolder<ItemStack> use(Level worldIn, Player playerIn, @Nonnull InteractionHand handIn) {
+    public InteractionResult use(Level worldIn, Player playerIn, @Nonnull InteractionHand handIn) {
         HitResult result = getPlayerPOVHitResult(worldIn, playerIn, ClipContext.Fluid.SOURCE_ONLY);
         if (result != null && result.getType() == HitResult.Type.BLOCK) {
             BlockHitResult blockRayTraceResult = (BlockHitResult) result;
@@ -122,24 +124,24 @@ public class ItemStraw extends IFCustomItem {
                 Optional<StrawHandler> handler = StrawUtils.getStrawHandler(fluid.getType());
                 if (handler.isPresent()) {
                     playerIn.startUsingItem(handIn);
-                    return InteractionResultHolder.success(playerIn.getItemInHand(handIn)); //success accepted
+                    return InteractionResult.SUCCESS; //success accepted
                 }
             }
             BlockEntity tile = worldIn.getBlockEntity(pos);
             if (tile != null) {
-                var handler = worldIn.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
+                var handler = worldIn.getCapability(Capabilities.Fluid.BLOCK, pos, null);
                 if (handler != null) {
-                    int tanks = handler.getTanks();
+                    int tanks = handler.size();
                     for (int i = 0; i < tanks; i++) {
-                        FluidStack stack = handler.getFluidInTank(i);
+                        FluidStack stack = FluidUtil.getStack(handler, i);
                         if (!stack.isEmpty()) {
                             Fluid fluidInstance = stack.getFluid();
                             Optional<StrawHandler> strawHandler = StrawUtils.getStrawHandler(fluidInstance);
                             if (fluidInstance != null && strawHandler.isPresent() && stack.getAmount() >= 1000) {
-                                FluidStack out = handler.drain(stack, IFluidHandler.FluidAction.SIMULATE);
+                                FluidStack out = FluidUtils.extract(handler, FluidResource.of(stack), stack.getAmount(), true);
                                 if (out != null && out.getAmount() >= 1000) {
                                     playerIn.startUsingItem(handIn);
-                                    return new InteractionResultHolder(InteractionResult.SUCCESS, playerIn.getItemInHand(handIn));
+                                    return InteractionResult.SUCCESS;
                                 }
                             }
                         }
@@ -156,8 +158,8 @@ public class ItemStraw extends IFCustomItem {
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack p_77661_1_) {
-        return UseAnim.DRINK;
+    public ItemUseAnimation getUseAnimation(ItemStack p_77661_1_) {
+        return ItemUseAnimation.DRINK;
     }
 
     @Override

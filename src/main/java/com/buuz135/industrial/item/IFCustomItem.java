@@ -26,7 +26,6 @@ import com.hrznstudio.titanium.api.IRecipeProvider;
 import com.hrznstudio.titanium.item.BasicItem;
 import com.hrznstudio.titanium.tab.TitaniumTab;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
@@ -47,7 +46,7 @@ public abstract class IFCustomItem extends BasicItem implements IRecipeProvider 
 
     @Nullable
     @Override
-    public String getCreatorModId(ItemStack itemStack) {
-        return Component.translatable("itemGroup.industrialforegoing_" + this.tab.getResourceLocation().getPath()).getString();
+    public String getCreatorModId(net.minecraft.core.HolderLookup.Provider registries, ItemStack itemStack) {
+        return Component.translatable("itemGroup.industrialforegoing_" + this.tab.getIdentifier().getPath()).getString();
     }
 }

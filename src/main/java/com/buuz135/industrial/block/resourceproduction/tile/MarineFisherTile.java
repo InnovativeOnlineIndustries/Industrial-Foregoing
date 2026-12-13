@@ -44,7 +44,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import javax.annotation.Nonnull;
 
@@ -71,11 +71,11 @@ public class MarineFisherTile extends IndustrialAreaWorkingTile<MarineFisherTile
         if (hasEnergy(powerPerOperation)) {
             if (getWaterSources() < 9) return new WorkAction(1, 0);
             LootTable fishingTable = this.level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING);
-            if (this.level.random.nextDouble() <= 0.02) {
+            if (this.level.getRandom().nextDouble() <= 0.02) {
                 fishingTable = this.level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING_TREASURE);
             }
             var lootParams = new LootParams.Builder((ServerLevel) this.level).withParameter(LootContextParams.ORIGIN, new Vec3(this.worldPosition.getX(), this.worldPosition.getY(), this.worldPosition.getZ())).withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD)).create(LootContextParamSets.FISHING);
-            fishingTable.getRandomItems(lootParams).forEach(stack -> ItemHandlerHelper.insertItem(output, stack, false));
+            fishingTable.getRandomItems(lootParams).forEach(stack -> ItemUtil.insertItemReturnRemaining(output, stack, false, null));
             return new WorkAction(1f, powerPerOperation);
         }
         return new WorkAction(1f, 0);

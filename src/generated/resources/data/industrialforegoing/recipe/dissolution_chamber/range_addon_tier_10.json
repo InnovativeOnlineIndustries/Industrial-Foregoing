@@ -1,48 +1,26 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:range_addon_tier_10"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:range_addon_tier_10"
     }
   ],
   "type": "industrialforegoing:dissolution_chamber",
   "input": [
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:glass_pane"
-    },
-    {
-      "item": "minecraft:glass_pane"
-    },
-    {
-      "item": "minecraft:popped_chorus_fruit"
-    },
-    {
-      "item": "minecraft:popped_chorus_fruit"
-    },
-    {
-      "item": "minecraft:popped_chorus_fruit"
-    },
-    {
-      "item": "minecraft:popped_chorus_fruit"
-    }
+    "minecraft:redstone",
+    "minecraft:redstone",
+    "minecraft:glass_pane",
+    "minecraft:glass_pane",
+    "minecraft:popped_chorus_fruit",
+    "minecraft:popped_chorus_fruit",
+    "minecraft:popped_chorus_fruit",
+    "minecraft:popped_chorus_fruit"
   ],
   "inputFluid": {
     "amount": 1000,
-    "fluid": "industrialforegoing:latex"
+    "ingredient": "industrialforegoing:latex"
   },
   "output": {
-    "components": {
-      "titanium:augments": {
-        "Range": 10.0
-      }
-    },
-    "count": 1,
     "id": "industrialforegoing:range_addon_tier_10"
   },
   "processingTime": 200

@@ -1,0 +1,24 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:using_item",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "industrialforegoing:item/infinity_trident_throwing",
+      "tints": [
+        {
+          "type": "industrialforegoing:infinity_tier"
+        }
+      ]
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "industrialforegoing:item/infinity_trident",
+      "tints": [
+        {
+          "type": "industrialforegoing:infinity_tier"
+        }
+      ]
+    }
+  }
+}

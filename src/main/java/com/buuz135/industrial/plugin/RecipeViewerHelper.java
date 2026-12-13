@@ -5,19 +5,32 @@ import com.buuz135.industrial.block.resourceproduction.tile.MaterialStoneWorkFac
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.plugin.jei.StoneWorkWrapper;
 import com.buuz135.industrial.plugin.jei.category.BioReactorRecipeCategory;
-import com.buuz135.industrial.recipe.StoneWorkGenerateRecipe;
-import com.hrznstudio.titanium.util.RecipeUtil;
+import com.hrznstudio.titanium.event.handler.EventManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.RecipeMap;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class RecipeViewerHelper {
+    private static RecipeMap clientRecipes = RecipeMap.EMPTY;
+
+    public static void registerRecipeSync() {
+        EventManager.forge(RecipesReceivedEvent.class, EventPriority.HIGHEST).process(event -> clientRecipes = event.getRecipeMap()).subscribe();
+        EventManager.forge(ClientPlayerNetworkEvent.LoggingOut.class).process(event -> clientRecipes = RecipeMap.EMPTY).subscribe();
+    }
+
+    public static RecipeMap clientRecipes() {
+        return clientRecipes;
+    }
+
 
     public static List<BioReactorRecipeCategory.ReactorRecipeWrapper> generateBioreactorRecipes() {
         List<BioReactorRecipeCategory.ReactorRecipeWrapper> recipes = new ArrayList<>();
@@ -57,8 +70,8 @@ public class RecipeViewerHelper {
 
     public static List<StoneWorkWrapper> getStoneWork() {
         List<StoneWorkWrapper> perfectStoneWorkWrappers = new ArrayList<>();
-        for (StoneWorkGenerateRecipe generatorRecipe : RecipeUtil.getRecipes(Minecraft.getInstance().level, (RecipeType<StoneWorkGenerateRecipe>) ModuleCore.STONEWORK_GENERATE_TYPE.get())) {
-            List<StoneWorkWrapper> wrappers = findAllStoneWorkOutputs(generatorRecipe.output, new ArrayList<>());
+        for (var generatorRecipe : clientRecipes().byType(ModuleCore.STONEWORK_GENERATE_TYPE.get())) {
+            List<StoneWorkWrapper> wrappers = findAllStoneWorkOutputs(generatorRecipe.value().getOutput(), new ArrayList<>());
             for (StoneWorkWrapper workWrapper : new ArrayList<>(wrappers)) {
                 if (perfectStoneWorkWrappers.stream().noneMatch(stoneWorkWrapper -> ItemStack.isSameItem(workWrapper.output(), stoneWorkWrapper.output()))) {
                     boolean isSomoneShorter = false;

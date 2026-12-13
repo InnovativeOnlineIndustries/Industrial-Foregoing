@@ -32,40 +32,84 @@ import com.hrznstudio.titanium.api.IRecipeProvider;
 import com.hrznstudio.titanium.block.BasicBlock;
 import com.hrznstudio.titanium.recipe.generator.TitaniumShapedRecipeBuilder;
 import com.hrznstudio.titanium.recipe.generator.TitaniumShapelessRecipeBuilder;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
+
 import net.minecraft.core.HolderLookup;
-import net.minecraft.data.DataGenerator;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.SimpleCookingRecipeBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryDataLoader;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagLoader;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.Lazy;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
-
 public class IndustrialRecipeProvider extends RecipeProvider {
 
     private final Lazy<List<Block>> blocks;
 
-    public IndustrialRecipeProvider(DataGenerator generator, Lazy<List<Block>> blocksToProcess, CompletableFuture<HolderLookup.Provider> prov) {
-        super(generator.getPackOutput(), prov);
+    private IndustrialRecipeProvider(HolderLookup.Provider registries, RecipeOutput output, Lazy<List<Block>> blocksToProcess) {
+        super(registries, output);
         this.blocks = blocksToProcess;
     }
 
+    public static Runner runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries,
+                                Lazy<List<Block>> blocks, ResourceManager existingResources) {
+        return new Runner(packOutput, registries) {
+            @Override
+            public String getName() {
+                return "Industrial Foregoing recipes";
+            }
+
+            @Override
+            protected RecipeProvider createRecipeProvider(HolderLookup.Provider provider, RecipeOutput output) {
+                var location = new PackLocationInfo(Reference.MOD_ID, Component.empty(), PackSource.BUILT_IN, Optional.empty());
+                var generatedPack = new PathPackResources(location, packOutput.getOutputFolder());
+                var packs = Stream.concat(existingResources.listPacks(), Stream.of(generatedPack)).toList();
+                var resources = new MultiPackResourceManager(PackType.SERVER_DATA, packs);
+                var staticRegistries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+                var tags = TagLoader.loadTagsForExistingRegistries(resources, staticRegistries);
+                tags.forEach(Registry.PendingTags::apply);
+                var registryData = RegistryDataLoader.load(resources, staticRegistries.listRegistries().toList(),
+                        RegistryDataLoader.WORLDGEN_REGISTRIES, Util.backgroundExecutor(), tags).join();
+                var componentsContext = HolderLookup.Provider.create(Stream.concat(staticRegistries.listRegistries(), registryData.listRegistries()));
+                BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(componentsContext)
+                        .forEach(DataComponentInitializers.PendingComponents::apply);
+                return new IndustrialRecipeProvider(provider, output, blocks);
+            }
+        };
+    }
+
     @Override
-    public void buildRecipes(RecipeOutput consumer) {
+    public void buildRecipes() {
+        var consumer = this.output;
         this.blocks.get().stream().filter(block -> block instanceof BasicBlock).map(block -> (BasicBlock) block).forEach(blockBase -> blockBase.registerRecipe(consumer));
         TitaniumShapedRecipeBuilder.shapedRecipe(ModuleCore.PINK_SLIME_BLOCK.get())
                 .pattern("PPP").pattern("PPP").pattern("PPP")
@@ -99,7 +143,7 @@ public class IndustrialRecipeProvider extends RecipeProvider {
         ((IRecipeProvider) ModuleCore.PROCESSING_ADDON_1.get()).registerRecipe(consumer);
         ((IRecipeProvider) ModuleCore.PROCESSING_ADDON_2.get()).registerRecipe(consumer);
         ((IRecipeProvider) ModuleCore.MACHINE_SETTINGS_COPIER.get()).registerRecipe(consumer);
-        SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModuleCore.DRY_RUBBER.get()), RecipeCategory.MISC, ModuleCore.PLASTIC.get(), 0.3f, 200).unlockedBy("has_plastic", this.has(ModuleCore.DRY_RUBBER.get())).save(consumer);
+        SimpleCookingRecipeBuilder.smelting(Ingredient.of(ModuleCore.DRY_RUBBER.get()), RecipeCategory.MISC, CookingBookCategory.MISC, new ItemStackTemplate(ModuleCore.PLASTIC.get()), 0.3f, 200).unlockedBy("has_plastic", this.has(ModuleCore.DRY_RUBBER.get())).save(consumer);
         TitaniumShapedRecipeBuilder.shapedRecipe(ModuleCore.PITY.get())
                 .pattern("WIW").pattern("IRI").pattern("WIW")
                 .define('W', ItemTags.LOGS)
@@ -123,10 +167,11 @@ public class IndustrialRecipeProvider extends RecipeProvider {
             ((IRecipeProvider) laserLen.get()).registerRecipe(consumer);
         }
         for (DyeColor value : DyeColor.values()) {
-            TitaniumShapelessRecipeBuilder.shapelessRecipe(ModuleCore.LASER_LENS[value.getId()].get())
-                    .requires(Ingredient.of(Arrays.stream(ModuleCore.LASER_LENS).map(itemRegistryObject -> new ItemStack(itemRegistryObject.get())).collect(Collectors.toList()).stream()))
+            net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(BuiltInRegistries.ITEM, RecipeCategory.MISC, ModuleCore.LASER_LENS[value.getId()].get())
+                    .requires(Ingredient.of(Arrays.stream(ModuleCore.LASER_LENS).map(DeferredHolder::get)), 1)
                     .requires(value.getTag())
-                    .save(consumer, ResourceLocation.fromNamespaceAndPath(Reference.MOD_ID, "laser_lens_" + value.getSerializedName() + "_recolor"));
+                    .unlockedBy("has_dye", has(value.getTag()))
+                    .save(consumer, Reference.MOD_ID + ":laser_lens_" + value.getSerializedName() + "_recolor");
         }
         IndustrialSerializableProvider.init(consumer);
     }

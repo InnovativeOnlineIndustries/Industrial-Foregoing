@@ -40,11 +40,6 @@ enumExtensions = "META-INF/enumextensions.json"
 config = "META-INF/industrialforegoing.mixins.json"
 
 
-# The [[accessTransformers]] block allows you to declare where your AT file is.
-# If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
-[[accessTransformers]]
-file = "META-INF/accesstransformer.cfg"
-
 # The coremods config file path is not configurable and is always loaded from META-INF/coremods.json
 
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
@@ -76,12 +71,12 @@ side = "BOTH"
 [[dependencies."${mod_id}"]] #optional
 modId = "titanium" #mandatory
 type = "required"
-versionRange = "[3.2.8,)" #mandatory
+versionRange = "[4.0.18,)" #mandatory
 ordering = "NONE"
 side = "BOTH"
 [[dependencies."${mod_id}"]] #optional
 modId = "jei" #mandatory
 type = "optional"
-versionRange = "[19.11.0,)" #mandatory
+versionRange = "[29.47.0,)" #mandatory
 ordering = "NONE"
 side = "CLIENT"

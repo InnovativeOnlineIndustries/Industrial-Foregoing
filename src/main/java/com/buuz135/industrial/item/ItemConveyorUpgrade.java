@@ -26,9 +26,11 @@ import com.buuz135.industrial.api.IBlockContainer;
 import com.buuz135.industrial.api.conveyor.ConveyorUpgradeFactory;
 import com.buuz135.industrial.block.transportstorage.tile.ConveyorTile;
 import com.hrznstudio.titanium.tab.TitaniumTab;
+
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -63,10 +65,10 @@ public class ItemConveyorUpgrade extends IFCustomItem {
     }
 
     @Override
-    public String getDescriptionId(ItemStack stack) {
+    public Component getName(ItemStack stack) {
         if (factory == null)
-            return "conveyor.upgrade.error";
-        return String.format("conveyor.upgrade.%s.%s", BuiltInRegistries.ITEM.getKey(factory.getUpgradeItem()).getNamespace(), BuiltInRegistries.ITEM.getKey(factory.getUpgradeItem()).getPath());
+            return Component.translatable("conveyor.upgrade.error");
+        return Component.translatable(String.format("conveyor.upgrade.%s.%s", BuiltInRegistries.ITEM.getKey(factory.getUpgradeItem()).getNamespace(), BuiltInRegistries.ITEM.getKey(factory.getUpgradeItem()).getPath()));
     }
 
 

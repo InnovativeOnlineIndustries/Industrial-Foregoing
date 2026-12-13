@@ -1,8 +1,8 @@
 {
   "credit": "Made with Blockbench",
   "textures": {
-    "0": "industrialforegoing:item/infinity_backpack",
-    "particle": "industrialforegoing:item/infinity_backpack"
+    "0": "industrialforegoing:block/infinity_backpack",
+    "particle": "#0"
   },
   "elements": [
     {
@@ -580,12 +580,12 @@
       "faces": {
         "north": {
           "uv": [
-            0,
-            0,
-            4,
-            15
+            14.75,
+            0.25,
+            15.75,
+            4
           ],
-          "texture": "#missing"
+          "texture": "#0"
         },
         "east": {
           "uv": [
@@ -1028,13 +1028,13 @@
         },
         "down": {
           "uv": [
-            0,
-            0,
-            3,
-            1
+            0.5,
+            3.75,
+            2.25,
+            4.25
           ],
           "rotation": 180,
-          "texture": "#missing",
+          "texture": "#0",
           "tintindex": 0
         }
       }

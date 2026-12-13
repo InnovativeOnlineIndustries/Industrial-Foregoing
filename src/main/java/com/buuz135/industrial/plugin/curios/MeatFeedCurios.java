@@ -22,57 +22,26 @@
 
 package com.buuz135.industrial.plugin.curios;
 
-import com.buuz135.industrial.item.MeatFeederItem;
 import com.buuz135.industrial.module.ModuleTool;
-import com.buuz135.industrial.plugin.CuriosPlugin;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.world.entity.LivingEntity;
+
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+
 import top.theillusivec4.curios.api.SlotContext;
-import top.theillusivec4.curios.api.client.ICurioRenderer;
-import top.theillusivec4.curios.api.type.capability.ICurio;
+import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
-public class MeatFeedCurios implements ICurio, ICurioRenderer {
+public class MeatFeedCurios implements ICurioItem {
 
     @Override
-    public boolean canEquip(SlotContext identifier) {
-        return identifier.identifier().equals("head");
+    public boolean canEquip(SlotContext context, ItemStack stack) {
+        return context.identifier().equals("head");
     }
 
     @Override
-    public ItemStack getStack() {
-        return new ItemStack(ModuleTool.MEAT_FEEDER.get());
-    }
-
-    @Override
-    public void curioTick(SlotContext slotContext) {
-        ItemStack stack = CuriosPlugin.getStack(slotContext.entity(), "head", 0);
-        if (stack.getItem() instanceof MeatFeederItem) {
-            ModuleTool.MEAT_FEEDER.get().inventoryTick(stack, slotContext.entity().level(), slotContext.entity(), 0, false);
+    public void curioTick(SlotContext context, ItemStack stack) {
+        var entity = context.entity();
+        if (entity.level() instanceof ServerLevel level) {
+            ModuleTool.MEAT_FEEDER.get().inventoryTick(stack, level, entity, null);
         }
-    }
-
-    @Override
-    public <T extends LivingEntity, M extends EntityModel<T>> void render(ItemStack stack, SlotContext slotContext, PoseStack matrixStack, RenderLayerParent<T, M> renderLayerParent, MultiBufferSource renderTypeBuffer, int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        LivingEntity entity = slotContext.entity();
-        ItemStack itemStack = CuriosPlugin.getStack(entity, "head", 0);
-        // TODO: 22/08/2021 Render system.
-//        if (itemStack.getItem() instanceof MeatFeederItem){
-//            matrixStack.push();
-//            if (livingEntity.isCrouching()) {
-//                matrixStack.translate(0D, 0.26D, 0D);
-//            }
-//            matrixStack.rotate(Vector3f.YP.rotationDegrees(90));
-//            matrixStack.rotate(Vector3f.XP.rotationDegrees(180));
-//            matrixStack.rotate(Vector3f.YN.rotationDegrees(netHeadYaw));
-//            matrixStack.rotate(Vector3f.ZN.rotationDegrees(headPitch));
-//            matrixStack.translate(0,0.25,0.265);
-//            matrixStack.scale(0.5f, 0.5f, 0.5f);
-//            Minecraft.getInstance().getItemRenderer().renderItem(itemStack, ItemCameraTransforms.TransformType.NONE, light, OverlayTexture.NO_OVERLAY, matrixStack, renderTypeBuffer);
-//            matrixStack.pop();
-//        }
     }
 }

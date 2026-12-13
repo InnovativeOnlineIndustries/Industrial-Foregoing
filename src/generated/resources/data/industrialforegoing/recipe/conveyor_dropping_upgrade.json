@@ -1,25 +1,17 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:conveyor_dropping_upgrade"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:conveyor_dropping_upgrade"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "C": {
-      "item": "industrialforegoing:conveyor"
-    },
-    "D": {
-      "item": "minecraft:dropper"
-    },
-    "I": {
-      "tag": "c:ingots/iron"
-    },
-    "P": {
-      "item": "minecraft:iron_bars"
-    }
+    "C": "industrialforegoing:conveyor",
+    "D": "minecraft:dropper",
+    "I": "#c:ingots/iron",
+    "P": "minecraft:iron_bars"
   },
   "pattern": [
     "IPI",
@@ -27,7 +19,6 @@
     "ICI"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:conveyor_dropping_upgrade"
   }
 }

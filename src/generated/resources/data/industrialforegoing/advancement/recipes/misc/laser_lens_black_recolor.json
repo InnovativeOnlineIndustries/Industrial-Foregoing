@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_item": {
+    "has_dye": {
       "conditions": {
         "items": [
           {
-            "items": "industrialforegoing:white_laser_lens"
+            "items": "#c:dyes/black"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_item"
+      "has_dye"
     ]
   ],
   "rewards": {

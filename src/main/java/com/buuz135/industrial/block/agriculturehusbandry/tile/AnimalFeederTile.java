@@ -30,14 +30,14 @@ import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.axolotl.Axolotl;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import javax.annotation.Nonnull;
 import java.util.List;
@@ -108,11 +108,11 @@ public class AnimalFeederTile extends IndustrialAreaWorkingTile<AnimalFeederTile
         if (animal instanceof Axolotl && food.is(Items.TROPICAL_FISH_BUCKET)) {
             remainder = new ItemStack(Items.WATER_BUCKET);
         } else {
-            FoodProperties foodProperties = food.getFoodProperties(animal);
-            remainder = foodProperties == null ? food.getCraftingRemainingItem()
-                    : foodProperties.usingConvertsTo().map(ItemStack::copy).orElseGet(food::getCraftingRemainingItem);
+            var useRemainder = food.get(DataComponents.USE_REMAINDER);
+            var craftingRemainder = useRemainder != null ? useRemainder.convertInto() : food.getCraftingRemainder();
+            remainder = craftingRemainder == null ? ItemStack.EMPTY : craftingRemainder.create();
         }
-        ItemStack overflow = ItemHandlerHelper.insertItemStacked(input, remainder, false);
+        ItemStack overflow = ItemUtil.insertItemReturnRemaining(input, remainder, false, null);
         if (!overflow.isEmpty()) {
             BlockUtils.spawnItemStack(overflow, this.level, this.worldPosition.above());
         }

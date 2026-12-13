@@ -23,7 +23,6 @@
 package com.buuz135.industrial.item.infinity;
 
 import com.hrznstudio.titanium.api.IFactory;
-import com.hrznstudio.titanium.api.client.IScreenAddon;
 import com.hrznstudio.titanium.api.client.IScreenAddonProvider;
 import com.hrznstudio.titanium.capability.ItemStackHolderCapability;
 import com.hrznstudio.titanium.network.locator.PlayerInventoryFinder;
@@ -45,8 +44,8 @@ public class InfinityStackHolder extends ItemStackHolderCapability implements IS
     }
 
     @Override
-    public List<IFactory<? extends IScreenAddon>> getScreenAddons() {
-        List<IFactory<? extends IScreenAddon>> factory = new ArrayList<>();
+    public List<IFactory<?>> getScreenAddons() {
+        List<IFactory<?>> factory = new ArrayList<>();
         if (getHolder().get().getItem() instanceof IInfinityDrillScreenAddons) {
             factory.addAll(((IInfinityDrillScreenAddons) getHolder().get().getItem()).getScreenAddons(getHolder()));
         }

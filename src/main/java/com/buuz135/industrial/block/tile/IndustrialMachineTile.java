@@ -39,6 +39,7 @@ import com.hrznstudio.titanium.block.redstone.RedstoneManager;
 import com.hrznstudio.titanium.block.redstone.RedstoneState;
 import com.hrznstudio.titanium.block.tile.MachineTile;
 import com.hrznstudio.titanium.client.screen.asset.IAssetProvider;
+import com.hrznstudio.titanium.component.bundle.LockableInventoryBundle;
 import com.hrznstudio.titanium.component.bundle.TankInteractionBundle;
 import com.hrznstudio.titanium.component.button.RedstoneControlButtonComponent;
 import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
@@ -50,19 +51,19 @@ import com.hrznstudio.titanium.item.AugmentWrapper;
 import com.hrznstudio.titanium.module.BlockWithTile;
 import com.hrznstudio.titanium.nbthandler.NBTManager;
 import com.hrznstudio.titanium.util.FacingUtil;
+
+import java.util.Optional;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-
-import java.util.Optional;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> extends MachineTile<T> implements IRedstoneReader, IMachineSettings {
 
@@ -97,7 +98,6 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void initClient() {
         super.initClient();
@@ -163,7 +163,6 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
     }
 
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, T blockEntity) {
         super.clientTick(level, pos, state, blockEntity);
@@ -172,13 +171,13 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
     @Override
     public void loadSettings(Player player, CompoundTag tag) {
         if (tag.contains(settingsAddons)) {
-            var stacks = IMachineSettings.readInventory(this.level.registryAccess(), tag.getCompound(settingsAddons));
+            var stacks = IMachineSettings.readInventory(this.level.registryAccess(), tag.getCompoundOrEmpty(settingsAddons));
             for (var stack : stacks) {
                 if (this.canAcceptAugment(stack)) {
                     for (ItemStack stackPlayer : player.inventoryMenu.getItems()) {
                         if (ItemStack.isSameItem(stack, stackPlayer)) {
                             var copiedStack = stackPlayer.copyWithCount(1);
-                            if (ItemHandlerHelper.insertItem(this.getAugmentInventory(), copiedStack, false).isEmpty()) {
+                            if (ItemUtil.insertItemReturnRemaining(this.getAugmentInventory(), copiedStack, false, null).isEmpty()) {
                                 stackPlayer.shrink(1);
                             }
                             break;
@@ -188,15 +187,15 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
             }
         }
         if (tag.contains(redstoneMode)) {
-            NBTManager.getInstance().readTileEntity(this, this.level.registryAccess(), tag.getCompound(redstoneMode));
+            NBTManager.getInstance().readTileEntity(this, this.level.registryAccess(), tag.getCompoundOrEmpty(redstoneMode));
         }
         if (tag.contains(sidenessInventory)) {
             for (InventoryComponent<T> inventoryHandler : this.getMultiInventoryComponent().getInventoryHandlers()) {
                 if (inventoryHandler instanceof SidedInventoryComponent<T> sided) {
-                    if (tag.getCompound(sidenessInventory).contains(sided.getName())) {
-                        CompoundTag intermediateTag = tag.getCompound(sidenessInventory).getCompound(sided.getName());
-                        for (String allKey : intermediateTag.getAllKeys()) {
-                            sided.getFacingModes().put(FacingUtil.Sideness.valueOf(allKey), IFacingComponent.FaceMode.valueOf(intermediateTag.getString(allKey)));
+                    if (tag.getCompoundOrEmpty(sidenessInventory).contains(sided.getName())) {
+                        CompoundTag intermediateTag = tag.getCompoundOrEmpty(sidenessInventory).getCompoundOrEmpty(sided.getName());
+                        for (String allKey : intermediateTag.keySet()) {
+                            sided.getFacingModes().put(FacingUtil.Sideness.valueOf(allKey), IFacingComponent.FaceMode.valueOf(intermediateTag.getStringOr(allKey, "")));
                         }
                     }
                 }
@@ -206,10 +205,10 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
         if (tag.contains(sidenessTank)) {
             for (FluidTankComponent<T> fluidTankComponent : this.getMultiTankComponent().getTanks()) {
                 if (fluidTankComponent instanceof SidedFluidTankComponent<T> sided) {
-                    if (tag.getCompound(sidenessTank).contains(sided.getName())) {
-                        CompoundTag intermediateTag = tag.getCompound(sidenessTank).getCompound(sided.getName());
-                        for (String allKey : intermediateTag.getAllKeys()) {
-                            sided.getFacingModes().put(FacingUtil.Sideness.valueOf(allKey), IFacingComponent.FaceMode.valueOf(intermediateTag.getString(allKey)));
+                    if (tag.getCompoundOrEmpty(sidenessTank).contains(sided.getName())) {
+                        CompoundTag intermediateTag = tag.getCompoundOrEmpty(sidenessTank).getCompoundOrEmpty(sided.getName());
+                        for (String allKey : intermediateTag.keySet()) {
+                            sided.getFacingModes().put(FacingUtil.Sideness.valueOf(allKey), IFacingComponent.FaceMode.valueOf(intermediateTag.getStringOr(allKey, "")));
                         }
                     }
                 }
@@ -218,8 +217,8 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
         }
         if (tag.contains(filter)) {
             for (IFilter iFilter : this.getMultiFilterComponent().getFilters()) {
-                if (tag.getCompound(filter).contains(iFilter.getName())) {
-                    iFilter.deserializeNBT(this.level.registryAccess(), tag.getCompound(filter).getCompound(iFilter.getName()));
+                if (tag.getCompoundOrEmpty(filter).contains(iFilter.getName())) {
+                    iFilter.deserializeNBT(this.level.registryAccess(), tag.getCompoundOrEmpty(filter).getCompoundOrEmpty(iFilter.getName()));
                 }
             }
         }
@@ -264,6 +263,20 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
             tag.put(filter, filterTag);
         }
 
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void syncObject(Object object) {
+        if (object instanceof LockableInventoryBundle<?> && isServer()) {
+            markForUpdate();
+        } else {
+            super.syncObject(object);
+        }
     }
 
     public String getUuid() {

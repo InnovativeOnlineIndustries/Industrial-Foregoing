@@ -23,17 +23,17 @@
 package com.buuz135.industrial.proxy.event;
 
 import com.buuz135.industrial.item.infinity.item.ItemInfinityDrill;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-
-import java.util.IdentityHashMap;
-import java.util.Map;
 
 public class InfinityDrillEventHandler {
 
@@ -53,7 +53,7 @@ public class InfinityDrillEventHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public void onBreakEventStart(BlockEvent.BreakEvent event) {
+    public void onBreakEventStart(BreakBlockEvent event) {
         BREAK_EVENT_DEPTH.merge(event.getPlayer(), 1, Integer::sum);
     }
 
@@ -65,7 +65,7 @@ public class InfinityDrillEventHandler {
      * which also rules out the nested breaks of the drill's own area, so no further checks are needed.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public void onBreakEventEnd(BlockEvent.BreakEvent event) {
+    public void onBreakEventEnd(BreakBlockEvent event) {
         try {
             // Not cancelled: no protection denied it, and no other mod took the break over.
             // Depth 1 (checked before the decrement): the player's own break, not one nested in another mod's

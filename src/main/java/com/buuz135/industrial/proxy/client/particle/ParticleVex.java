@@ -22,43 +22,31 @@
 
 package com.buuz135.industrial.proxy.client.particle;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleGroup;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.ParticleGroupRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@OnlyIn(Dist.CLIENT)
 public class ParticleVex extends Particle {
 
-    public static ParticleRenderType RENDER = new ParticleRenderType() {
-        @Override
-        public @Nullable BufferBuilder begin(Tesselator tesselator, TextureManager textureManager) {
-            RenderSystem.setShader(GameRenderer::getPositionColorLightmapShader);
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-            RenderSystem.lineWidth(1.5F);
-            return tesselator.begin(VertexFormat.Mode.DEBUG_LINE_STRIP, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
-        }
-    };
+    public static final ParticleRenderType RENDER = new ParticleRenderType("industrialforegoing:vex");
 
     private final Entity entity;
     private List<Direction> directions;
@@ -66,14 +54,14 @@ public class ParticleVex extends Particle {
     private boolean isDying = false;
 
     public ParticleVex(Entity entity) { //getPosition
-        super((ClientLevel) entity.level(), entity.getX() + entity.level().random.nextDouble() - 0.5, entity.getY() + 1 + entity.level().random.nextDouble() - 0.5, entity.getZ() + entity.level().random.nextDouble() - 0.5);
+        super((ClientLevel) entity.level(), entity.getX() + entity.level().getRandom().nextDouble() - 0.5, entity.getY() + 1 + entity.level().getRandom().nextDouble() - 0.5, entity.getZ() + entity.level().getRandom().nextDouble() - 0.5);
         this.entity = entity;
         directions = new ArrayList<>();
         Direction prev = Direction.NORTH;
         directions.add(0, prev);
         for (int i = 1; i < 50; i++) {
             prev = directions.get(i - 1);
-            directions.add(i, level.random.nextDouble() < 0.05 ? getRandomFacing(level.random, prev) : prev);
+            directions.add(i, level.getRandom().nextDouble() < 0.05 ? getRandomFacing(level.getRandom(), prev) : prev);
         }
         calculateLines();
         this.lifetime = 500;
@@ -86,9 +74,9 @@ public class ParticleVex extends Particle {
             isDying = true;
         }
         if (!isDying && !this.removed) {
-            directions.add(0, level.random.nextDouble() < 0.05 ? getRandomFacing(level.random, directions.get(0)) : directions.get(0));
+            directions.add(0, level.getRandom().nextDouble() < 0.05 ? getRandomFacing(level.getRandom(), directions.get(0)) : directions.get(0));
             directions.remove(50);
-            Vec3 directionVector = new Vec3(directions.get(0).getNormal().getX(), directions.get(0).getNormal().getY(), directions.get(0).getNormal().getZ()).scale(0.01);
+            Vec3 directionVector = new Vec3(directions.get(0).getUnitVec3i().getX(), directions.get(0).getUnitVec3i().getY(), directions.get(0).getUnitVec3i().getZ()).scale(0.01);
             this.setPos(x - directionVector.x, y - directionVector.y, z - directionVector.z);
             calculateLines();
         } else {
@@ -99,35 +87,13 @@ public class ParticleVex extends Particle {
     }
 
     @Override
-    public void render(VertexConsumer bufferBad, Camera activeRenderInfo, float v) {
-        if (entity instanceof LocalPlayer && Minecraft.getInstance().player.getUUID().equals(entity.getUUID()) && Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON && this.entity.position().add(0, 1, 0).distanceToSqr(new Vec3(x, y, z)) < 3)
-            return;
-        var bufferBuilder = RENDER.begin(Tesselator.getInstance(), Minecraft.getInstance().getTextureManager());
-
-        Vec3 vector3d = activeRenderInfo.getPosition();
-        float x = (float) (entity.xOld + (vector3d.x - entity.xOld));
-        float y = (float) (entity.yOld + (vector3d.y - entity.yOld));
-        float z = (float) (entity.zOld + (vector3d.z - entity.zOld));
-
-
-        for (Vector3f line : lines) {
-            bufferBuilder.addVertex(line.x - x, line.y - y, line.z - z).setColor(1f, 1f, 1f, 1f).setUv2(240, 240);
-        }
-        var mesh = bufferBuilder.build();
-        if (mesh != null) {
-            BufferUploader.drawWithShader(mesh);
-        }
-    }
-
-    @Override
-    public ParticleRenderType getRenderType() {
+    public ParticleRenderType getGroup() {
         return RENDER;
     }
 
-    private Direction getRandomFacing(RandomSource random, Direction opposite) {
-        Direction facing = Direction.getRandom(random); //random
-        while (facing.getOpposite().equals(opposite)) facing = Direction.getRandom(random);
-        return facing;
+    private boolean isVisible() {
+        return !(entity instanceof LocalPlayer && Minecraft.getInstance().options.getCameraType() == CameraType.FIRST_PERSON
+                && entity.position().add(0, 1, 0).distanceToSqr(new Vec3(x, y, z)) < 3);
     }
 
     private void calculateLines() {
@@ -139,13 +105,44 @@ public class ParticleVex extends Particle {
         lines.add(prevBlockPos);
         for (int i = 1; i < directions.size(); i++) {
             if (!directions.get(i).equals(prev) || i == directions.size() - 1) {
-                Vec3 directionVector = new Vec3(prev.getNormal().getX(), prev.getNormal().getY(), prev.getNormal().getZ()).scale(0.01);
+                Vec3 directionVector = new Vec3(prev.getUnitVec3i().getX(), prev.getUnitVec3i().getY(), prev.getUnitVec3i().getZ()).scale(0.01);
                 Vector3f endBlockPos = new Vector3f((float) (prevBlockPos.x + directionVector.x * (i - currentPosition)), (float) (prevBlockPos.y + directionVector.y * (i - currentPosition)), (float) (prevBlockPos.z + directionVector.z * (i - currentPosition)));
                 lines.add(endBlockPos);
                 prev = directions.get(i);
                 currentPosition = i;
                 prevBlockPos = endBlockPos;
             }
+        }
+    }
+
+    private Direction getRandomFacing(RandomSource random, Direction opposite) {
+        Direction facing = Direction.getRandom(random); //random
+        while (facing.getOpposite().equals(opposite)) facing = Direction.getRandom(random);
+        return facing;
+    }
+
+    public static final class Group extends ParticleGroup<ParticleVex> {
+        public Group(ParticleEngine engine) {
+            super(engine);
+        }
+
+        @Override
+        public ParticleGroupRenderState extractRenderState(Frustum frustum, Camera camera, float partialTick) {
+            var origin = camera.position();
+            var paths = particles.stream().filter(ParticleVex::isVisible).map(particle -> particle.lines).toList();
+            return (collector, cameraState) -> collector.submitCustomGeometry(new PoseStack(), RenderTypes.lines(), (pose, buffer) -> {
+                for (var path : paths) {
+                    for (int i = 1; i < path.size(); i++) {
+                        var start = path.get(i - 1);
+                        var end = path.get(i);
+                        var direction = new Vector3f(end).sub(start).normalize();
+                        buffer.addVertex(start.x - (float) origin.x, start.y - (float) origin.y, start.z - (float) origin.z)
+                                .setColor(-1).setNormal(direction.x, direction.y, direction.z).setLineWidth(1.5F);
+                        buffer.addVertex(end.x - (float) origin.x, end.y - (float) origin.y, end.z - (float) origin.z)
+                                .setColor(-1).setNormal(direction.x, direction.y, direction.z).setLineWidth(1.5F);
+                    }
+                }
+            });
         }
     }
 }

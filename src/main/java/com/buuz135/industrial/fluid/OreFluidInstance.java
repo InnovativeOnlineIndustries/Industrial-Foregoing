@@ -24,7 +24,11 @@ package com.buuz135.industrial.fluid;
 
 import com.hrznstudio.titanium.module.DeferredRegistryHelper;
 import com.hrznstudio.titanium.tab.TitaniumTab;
+
+import javax.annotation.Nullable;
+
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -33,13 +37,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
-
-import javax.annotation.Nullable;
-import java.util.function.Consumer;
 
 public class OreFluidInstance {
 
@@ -49,25 +49,30 @@ public class OreFluidInstance {
     private DeferredHolder<Item, Item> bucketFluid;
     private DeferredHolder<Block, Block> blockFluid;
     private String fluid;
+    private final Identifier stillTexture;
+    private final Identifier flowingTexture;
 
-    public OreFluidInstance(DeferredRegistryHelper helper, String fluid, FluidType.Properties properties, IClientFluidTypeExtensions renderProperties, @Nullable TitaniumTab group) {
+    public OreFluidInstance(DeferredRegistryHelper helper, String fluid, FluidType.Properties properties, Identifier stillTexture, Identifier flowingTexture, @Nullable TitaniumTab group) {
         this.fluid = fluid;
+        this.stillTexture = stillTexture;
+        this.flowingTexture = flowingTexture;
         this.sourceFluid = helper.registerGeneric(Registries.FLUID, fluid, () -> new OreFluid.Source(this));
         this.flowingFluid = helper.registerGeneric(Registries.FLUID, fluid + "_flowing", () -> new OreFluid.Flowing(this));
         this.bucketFluid = helper.registerGeneric(Registries.ITEM, fluid + "_bucket", () -> {
-            var item = new BucketItem(this.sourceFluid.get(), new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1));
+            var item = new BucketItem(this.sourceFluid.get(), DeferredRegistryHelper.applyItemRegistrationId(new Item.Properties()).craftRemainder(Items.BUCKET).stacksTo(1));
             if (group != null) group.getTabList().add(item);
             return item;
         });
-        this.blockFluid = helper.registerGeneric(Registries.BLOCK, fluid, () -> new LiquidBlock((FlowingFluid) sourceFluid.get(), Block.Properties.ofFullCopy(Blocks.WATER).noCollission().strength(100.0F)));
-        this.fluidType = helper.registerGeneric(NeoForgeRegistries.FLUID_TYPES.key(), fluid, () -> new OreTitaniumFluidType(properties) {
-            @Override
-            public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
-                consumer.accept(renderProperties);
-            }
+        this.blockFluid = helper.registerGeneric(Registries.BLOCK, fluid, () -> new LiquidBlock((FlowingFluid) sourceFluid.get(), DeferredRegistryHelper.applyBlockRegistrationId(Block.Properties.ofFullCopy(Blocks.WATER)).noCollision().strength(100.0F)));
+        this.fluidType = helper.registerGeneric(NeoForgeRegistries.FLUID_TYPES.key(), fluid, () -> new OreTitaniumFluidType(properties));
+    }
 
+    public Identifier getStillTexture() {
+        return stillTexture;
+    }
 
-        });
+    public Identifier getFlowingTexture() {
+        return flowingTexture;
     }
 
     public Fluid getFlowingFluid() {

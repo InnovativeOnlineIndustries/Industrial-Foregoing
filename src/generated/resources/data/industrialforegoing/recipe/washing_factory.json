@@ -1,31 +1,19 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:washing_factory"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:washing_factory"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "a": {
-      "tag": "c:gears/diamond"
-    },
-    "b": {
-      "item": "minecraft:furnace"
-    },
-    "c": {
-      "item": "industrialforegoing:meat_feeder"
-    },
-    "g": {
-      "tag": "c:plastics"
-    },
-    "m": {
-      "tag": "industrialforegoing:machine_frame/advanced"
-    },
-    "p": {
-      "item": "industrialforegoing:pink_slime_ingot"
-    }
+    "a": "#c:gears/diamond",
+    "b": "minecraft:furnace",
+    "c": "industrialforegoing:meat_feeder",
+    "g": "#c:plastics",
+    "m": "#industrialforegoing:machine_frame/advanced",
+    "p": "industrialforegoing:pink_slime_ingot"
   },
   "pattern": [
     "pcp",
@@ -33,7 +21,6 @@
     "aba"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:washing_factory"
   }
 }

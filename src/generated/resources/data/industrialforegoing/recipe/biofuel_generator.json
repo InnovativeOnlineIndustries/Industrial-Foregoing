@@ -1,28 +1,18 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:biofuel_generator"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:biofuel_generator"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "A": {
-      "tag": "c:gears/gold"
-    },
-    "D": {
-      "item": "minecraft:furnace"
-    },
-    "M": {
-      "tag": "industrialforegoing:machine_frame/pity"
-    },
-    "P": {
-      "tag": "c:plastics"
-    },
-    "S": {
-      "item": "minecraft:piston"
-    }
+    "A": "#c:gears/gold",
+    "D": "minecraft:furnace",
+    "M": "#industrialforegoing:machine_frame/pity",
+    "P": "#c:plastics",
+    "S": "minecraft:piston"
   },
   "pattern": [
     "PDP",
@@ -30,7 +20,6 @@
     "ASA"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:biofuel_generator"
   }
 }

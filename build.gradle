@@ -3,9 +3,9 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.75'
-    id "com.modrinth.minotaur" version "2.+"
-    id 'net.darkhax.curseforgegradle' version '1.1.28'
+    id 'net.neoforged.moddev' version '2.0.148'
+    id "com.modrinth.minotaur" version "2.9.0"
+    id 'net.darkhax.curseforgegradle' version '1.3.33'
 }
 
 version = minecraft_version + "-" + mod_version
@@ -28,19 +28,6 @@ repositories {
             includeGroup "curse.maven"
         }
     }
-    repositories {
-        maven {
-            name = "TerraformersMC"
-            url = "https://maven.terraformersmc.com/"
-        }
-    }
-    // Ender IO
-    maven {
-        url 'https://maven.rover656.dev/releases'
-        content {
-            includeGroup "com.enderio"
-        }
-    }
     maven {
         url 'https://maven.ftb.dev/releases'
         content {
@@ -55,17 +42,15 @@ repositories {
     }
 }
 
-// Mods that are only needed for local test runs: on the run classpath, but not on the compile classpath and not published.
-configurations {
-    localRuntime
-    runtimeClasspath.extendsFrom localRuntime
-}
-
 base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+def datagenArguments = ['--mod', mod_id, '--all',
+                        '--output', file('src/generated/resources').absolutePath,
+                        '--existing', file('src/main/resources').absolutePath]
 
 //minecraft.accessTransformers.file rootProject.file('src/main/resources/META-INF/accesstransformer.cfg')
 //minecraft.accessTransformers.entry public net.minecraft.client.Minecraft textureManager # textureManager
@@ -75,10 +60,6 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
     version = "${neo_version}"
     //accessTransformers.add(file('src/main/resources/META-INF/accesstransformer.cfg'))
-    parchment {
-        minecraftVersion = '1.21'
-        mappingsVersion = '2024.06.23'
-    }
 
     runs {
         configureEach {
@@ -92,8 +73,15 @@ neoForge {
             server()
         }
         data {
-            data()
-            programArguments.addAll '--mod', 'industrialforegoing', '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+            clientData()
+            gameDirectory = layout.buildDirectory.dir('run-data').get().asFile
+            programArguments.addAll(datagenArguments)
+        }
+        serverData {
+            serverData()
+            gameDirectory = layout.buildDirectory.dir('run-server-data').get().asFile
+            programArguments.addAll(datagenArguments)
+            programArguments.add('--uncached')
         }
     }
 
@@ -110,44 +98,21 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 
 dependencies {
-    compileOnly("mezz.jei:jei-1.21.1-neoforge-api:${jei_version}")
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     if (project.use_emi != "true") {
-        runtimeOnly("mezz.jei:jei-1.21.1-neoforge:${jei_version}")
+        runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     }
-    implementation project.dependencies.create('com.hrznstudio:titanium:1.21-4.0.57')
-    implementation "curse.maven:jade-324717:5444008"
-    compileOnly "curse.maven:crafttweaker-239197:5606075"
-    implementation "vazkii.patchouli:Patchouli:${patchouli_version}"
-    //runtimeOnly "vazkii.patchouli:Patchouli:${patchouli_version}"
-    compileOnly "curse.maven:pneumaticcraft-repressurized-281849:5698172"
-    implementation "maven.modrinth:curios:9.5.1+1.21.1"
-    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
+    implementation "curse.maven:titanium-287342:9815893"
+    compileOnly "curse.maven:jade-324717:9156414"
+    compileOnly "curse.maven:patchouli-306770:8404543"
+    compileOnly "maven.modrinth:curios:${curios_version}"
+    compileOnly "curse.maven:semi-seasonal-emi-1706958:8945319"
     if (project.use_emi == "true") {
-        runtimeOnly "dev.emi:emi-neoforge:${emi_version}"
+        runtimeOnly "curse.maven:semi-seasonal-emi-1706958:8945319"
     }
-    runtimeOnly "curse.maven:mekanism-268560:5680395"
-
-    // FTB's own POMs reference each other under these coordinates, so they're all taken from FTB's maven to avoid
-    // duplicate mods. Architectury comes from Modrinth, so the FTB POMs' references to dev.architectury are excluded in favour of it.
-    // implementation, not runtimeOnly: FTB Chunks needs Architectury on the compile classpath anyway, keep it at one version
-    implementation "maven.modrinth:architectury-api:13.0.11+neoforge"
-    runtimeOnly("dev.ftb.mods:ftb-teams-neoforge:2101.1.11") { exclude group: "dev.architectury" }
-    implementation("dev.ftb.mods:ftb-library-neoforge:2101.1.37") { exclude group: "dev.architectury" }
-    implementation("dev.ftb.mods:ftb-chunks-neoforge:2101.1.22") { exclude group: "dev.architectury" }
-    // Its POM also pulls FTB Ranks and FTB EZ Crystals, which are optional; its required mods are declared above.
-    localRuntime("dev.ftb.mods:ftb-ultimine-neoforge:2101.1.15") { transitive = false }
-    localRuntime "maven.modrinth:apotheosis:1.21.1-8.9.0"
-    localRuntime "maven.modrinth:placebo:1.21.1-9.9.4"
-    localRuntime "maven.modrinth:apothic-attributes:1.21.1-2.11.0"
-    localRuntime "maven.modrinth:apothic-enchanting:1.21.1-1.6.2"
-    //runtimeOnly "com.enderio:enderio-base:${ender_io_version}"
-    //runtimeOnly "com.enderio:enderio-conduits:${ender_io_version}"
-    //runtimeOnly "com.enderio:enderio-machines:${ender_io_version}"
-    // Requires Additional mods like AE2 and RS
-//    runtimeOnly "com.enderio:enderio-conduits-modded:${ender_io_version}"
-    //runtimeOnly "curse.maven:allthecompressed-514045:6121584"
-    //runtimeOnly "curse.maven:cucumber-272335:6228644"
-    //runtimeOnly "curse.maven:mystical-agriculture-246640:6228700"
+    compileOnly("dev.ftb.mods:ftb-chunks-neoforge:26.1.2.11") { transitive = false }
+    compileOnly("dev.ftb.mods:ftb-library-neoforge:26.1.2.12") { transitive = false }
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -212,11 +177,10 @@ task publishCurseForge(type: net.darkhax.curseforgegradle.TaskPublishCurseForge)
     def mainFile = upload(266515, jar)
 
     mainFile.releaseType = 'beta'
-    mainFile.changelog = 'https://github.com/InnovativeOnlineIndustries/Industrial-Foregoing/blob/1.21/CHANGELOG.md'
+    mainFile.changelog = 'https://github.com/InnovativeOnlineIndustries/Industrial-Foregoing/blob/26.1/CHANGELOG.md'
     mainFile.changelogType = 'markdown'
     mainFile.addModLoader("NeoForge")
-    mainFile.addGameVersion("1.21")
-    mainFile.addGameVersion("1.21.1")
+    mainFile.addGameVersion(minecraft_version)
     mainFile.addRequirement("titanium")
     mainFile.addEnvironment("Client", "Server")
 }
@@ -229,10 +193,10 @@ modrinth {
     projectId = "lWxpUd04" // This can be the project ID or the slug. Either will work!
     versionType = "beta" // This is the default -- can also be `beta` or `alpha`
     uploadFile = jar // With Loom, this MUST be set to `remapJar` instead of `jar`!
-    gameVersions = ["1.21", "1.21.1"] // Must be an array, even with only one version
+    gameVersions = [minecraft_version] // Must be an array, even with only one version
     loaders = ["neoforge"] // Must also be an array - no need to specify this if you're using Loom or ForgeGradle
     dependencies { // A special DSL for creating dependencies
         required.project "titanium"
     }
-    changelog = "https://github.com/InnovativeOnlineIndustries/Industrial-Foregoing/blob/1.21/CHANGELOG.md"
+    changelog = "https://github.com/InnovativeOnlineIndustries/Industrial-Foregoing/blob/26.1/CHANGELOG.md"
 }

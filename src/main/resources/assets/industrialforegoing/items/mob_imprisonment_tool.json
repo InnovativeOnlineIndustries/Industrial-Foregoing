@@ -1,0 +1,24 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "industrialforegoing:item/mob_imprisonment_tool",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16777215
+      },
+      {
+        "type": "industrialforegoing:imprisoned_mob",
+        "layer": 1
+      },
+      {
+        "type": "industrialforegoing:imprisoned_mob",
+        "layer": 2
+      },
+      {
+        "type": "industrialforegoing:imprisoned_mob",
+        "layer": 3
+      }
+    ]
+  }
+}

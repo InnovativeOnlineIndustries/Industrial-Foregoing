@@ -27,6 +27,7 @@ import com.buuz135.industrial.block.resourceproduction.tile.LaserDrillTile;
 import com.buuz135.industrial.module.ModuleResourceProduction;
 import com.buuz135.industrial.utils.IndustrialTags;
 import com.hrznstudio.titanium.recipe.generator.TitaniumShapedRecipeBuilder;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.particles.ParticleTypes;
@@ -38,8 +39,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 public class LaserDrillBlock extends IndustrialBlock<LaserDrillTile> {
 
@@ -57,13 +56,12 @@ public class LaserDrillBlock extends IndustrialBlock<LaserDrillTile> {
         return RotationType.SIX_WAY;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void animateTick(BlockState stateIn, Level world, BlockPos pos, RandomSource rand) {
         if (world.getBlockEntity(pos) instanceof LaserDrillTile tile) {
             if (!tile.getTarget().equals(BlockPos.ZERO) && tile.isSpawnParticles()) {
                 BlockPos target = tile.getTarget();
-                Vec3i vector = tile.getFacingDirection().getOpposite().getNormal();
+                Vec3i vector = tile.getFacingDirection().getOpposite().getUnitVec3i();
                 Vec3 vec = new Vec3(pos.getX(), pos.getY(), pos.getZ());
                 vec = vec.add(0.5, 0.5, 0.5).add(vector.getX() / 2D, vector.getY() / 2D, vector.getZ() / 2D);
                 Vec3 velocity = vec.vectorTo(new Vec3(target.getX(), target.getY(), target.getZ()).add(0.5, 0.5, 0.5));

@@ -27,6 +27,7 @@ import com.buuz135.industrial.item.infinity.ItemInfinity;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.recipe.DissolutionChamberRecipe;
 import com.buuz135.industrial.utils.BlockUtils;
+import com.buuz135.industrial.utils.CraftingUtils;
 import com.buuz135.industrial.utils.IndustrialTags;
 import com.buuz135.industrial.utils.apihandlers.plant.TreeCache;
 import com.google.common.cache.CacheBuilder;
@@ -124,14 +125,14 @@ public class ItemInfinitySaw extends ItemInfinity {
     @Override
     public void registerRecipe(RecipeOutput consumer) {
         DissolutionChamberRecipe.createRecipe(consumer, "infinity_saw", new DissolutionChamberRecipe(List.of(
-                Ingredient.of(new ItemStack(Items.DIAMOND_BLOCK)),
-                Ingredient.of(new ItemStack(Items.DIAMOND_PICKAXE)),
-                Ingredient.of(new ItemStack(Items.DIAMOND_AXE)),
-                Ingredient.of(new ItemStack(Items.DIAMOND_AXE)),
-                Ingredient.of(new ItemStack(ModuleCore.RANGE_ADDONS[11].get())),
-                Ingredient.of(IndustrialTags.Items.GEAR_GOLD),
-                Ingredient.of(IndustrialTags.Items.GEAR_GOLD),
-                Ingredient.of(IndustrialTags.Items.GEAR_GOLD)
+                Ingredient.of(Items.DIAMOND_BLOCK),
+                Ingredient.of(Items.DIAMOND_PICKAXE),
+                Ingredient.of(Items.DIAMOND_AXE),
+                Ingredient.of(Items.DIAMOND_AXE),
+                Ingredient.of(new ItemStack(ModuleCore.RANGE_ADDONS[11].get()).getItem()),
+                CraftingUtils.ingredient(IndustrialTags.Items.GEAR_GOLD),
+                CraftingUtils.ingredient(IndustrialTags.Items.GEAR_GOLD),
+                CraftingUtils.ingredient(IndustrialTags.Items.GEAR_GOLD)
         ), new FluidStack(ModuleCore.PINK_SLIME.getSourceFluid().get(), 2000), 400, Optional.of(new ItemStack(this)), Optional.empty()));
 
     }

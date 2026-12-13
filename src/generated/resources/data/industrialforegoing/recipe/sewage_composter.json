@@ -1,31 +1,19 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:sewage_composter"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:sewage_composter"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "item": "minecraft:brick"
-    },
-    "D": {
-      "item": "minecraft:piston"
-    },
-    "F": {
-      "item": "minecraft:furnace"
-    },
-    "G": {
-      "tag": "c:gears/iron"
-    },
-    "M": {
-      "tag": "industrialforegoing:machine_frame/pity"
-    },
-    "P": {
-      "tag": "c:plastics"
-    }
+    "B": "minecraft:brick",
+    "D": "minecraft:piston",
+    "F": "minecraft:furnace",
+    "G": "#c:gears/iron",
+    "M": "#industrialforegoing:machine_frame/pity",
+    "P": "#c:plastics"
   },
   "pattern": [
     "PFP",
@@ -33,7 +21,6 @@
     "BGB"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:sewage_composter"
   }
 }

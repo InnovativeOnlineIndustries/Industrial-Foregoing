@@ -25,9 +25,9 @@ package com.buuz135.industrial.block.resourceproduction.tile;
 import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.resourceproduction.ResourcefulFurnaceConfig;
 import com.buuz135.industrial.module.ModuleResourceProduction;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
-import com.hrznstudio.titanium.api.client.IScreenAddon;
 import com.hrznstudio.titanium.api.filter.FilterSlot;
 import com.hrznstudio.titanium.client.screen.addon.ProgressBarScreenAddon;
 import com.hrznstudio.titanium.component.bundle.LockableInventoryBundle;
@@ -39,6 +39,12 @@ import com.hrznstudio.titanium.component.progress.ProgressBarComponent;
 import com.hrznstudio.titanium.filter.ItemStackFilter;
 import com.hrznstudio.titanium.util.InventoryUtil;
 import com.hrznstudio.titanium.util.ItemHandlerUtil;
+
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -53,15 +59,9 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.event.EventHooks;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-
-import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile> {
 
@@ -100,16 +100,19 @@ public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile>
                 .setInputFilter((stack, integer) -> true)
                 .setOutputFilter((stack, integer) -> false),
                 148, 40, false));
-        addTank(water = (SidedFluidTankComponent<PotionBrewerTile>) new SidedFluidTankComponent<PotionBrewerTile>("water", 1000, 75, 40, 0)
+        addTank(water = (SidedFluidTankComponent<PotionBrewerTile>) new SidedFluidTankComponent<PotionBrewerTile>("water", 1000, 75, 40, 0) {
+                    @Override
+                    public boolean isValid(int index, FluidResource resource) {
+                        return resource.getFluid().isSame(Fluids.WATER);
+                    }
+                }
                 .setColor(DyeColor.CYAN)
                 .setTankAction(FluidTankComponent.Action.FILL)
                 .setTankType(FluidTankComponent.Type.SMALL)
-                .setValidator(fluidStack -> fluidStack.getFluid().isSame(Fluids.WATER))
         );
         addProgressBar(blaze = new ProgressBarComponent<PotionBrewerTile>(30, 20, 100) {
                     @Override
-                    @OnlyIn(Dist.CLIENT)
-                    public List<IFactory<? extends IScreenAddon>> getScreenAddons() {
+                    public List<IFactory<?>> getScreenAddons() {
                         return Collections.singletonList(() -> new ProgressBarScreenAddon<PotionBrewerTile>(30, 20, this) {
                             @Override
                             public List<Component> getTooltipLines() {
@@ -170,7 +173,7 @@ public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile>
                 for (int i = 0; i < bottleAmount; i++) {
                     var stack = new ItemStack(Items.POTION);
                     stack.set(DataComponents.POTION_CONTENTS, PotionContents.EMPTY.withPotion(Potions.WATER));
-                    ItemHandlerHelper.insertItem(this.output, stack, false);
+                    ItemUtil.insertItemReturnRemaining(this.output, stack, false, null);
                     this.bottleInput.getStackInSlot(0).shrink(1);
                 }
                 ++this.state;
@@ -241,14 +244,14 @@ public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile>
     @Override
     public void loadSettings(Player player, CompoundTag tag) {
         if (tag.contains("BR_filter")) {
-            for (String psFilter : tag.getCompound("BR_filter").getAllKeys()) {
-                brewingItems.getFilter()[Integer.parseInt(psFilter)] = ItemStack.parseOptional(this.level.registryAccess(), tag.getCompound("BR_filter").getCompound(psFilter));
+            for (String psFilter : tag.getCompoundOrEmpty("BR_filter").keySet()) {
+                brewingItems.getFilter()[Integer.parseInt(psFilter)] = ItemStackUtils.readStack(this.level.registryAccess(), tag.getCompoundOrEmpty("BR_filter").getCompoundOrEmpty(psFilter));
             }
         }
         if (tag.contains("BR_locked")) {
-            brewingItems.setLocked(tag.getBoolean("BR_locked"));
+            brewingItems.setLocked(tag.getBooleanOr("BR_locked", false));
         }
-        this.filter.deserializeNBT(this.level.registryAccess(), tag.getCompound("PB_OutputFilter"));
+        this.filter.deserializeNBT(this.level.registryAccess(), tag.getCompoundOrEmpty("PB_OutputFilter"));
         super.loadSettings(player, tag);
     }
 
@@ -257,7 +260,7 @@ public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile>
         tag.putBoolean("BR_locked", brewingItems.isLocked());
         CompoundTag filterTag = new CompoundTag();
         for (int i = 0; i < brewingItems.getFilter().length; i++) {
-            filterTag.put(i + "", brewingItems.getFilter()[i].saveOptional(this.level.registryAccess()));
+            filterTag.put(i + "", ItemStackUtils.writeStack(this.level.registryAccess(), brewingItems.getFilter()[i]));
         }
         tag.put("BR_filter", filterTag);
         tag.put("PB_OutputFilter", this.filter.serializeNBT(this.level.registryAccess()));

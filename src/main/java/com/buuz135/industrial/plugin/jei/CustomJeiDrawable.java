@@ -1,7 +1,6 @@
 package com.buuz135.industrial.plugin.jei;
 
 import mezz.jei.api.gui.drawable.IDrawable;
-import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class CustomJeiDrawable implements IDrawable {
 

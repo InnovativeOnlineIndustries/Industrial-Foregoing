@@ -1,25 +1,17 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:block_placer"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:block_placer"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "D": {
-      "item": "minecraft:dropper"
-    },
-    "M": {
-      "tag": "industrialforegoing:machine_frame/pity"
-    },
-    "P": {
-      "tag": "c:plastics"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "D": "minecraft:dropper",
+    "M": "#industrialforegoing:machine_frame/pity",
+    "P": "#c:plastics",
+    "R": "minecraft:redstone"
   },
   "pattern": [
     "PDP",
@@ -27,7 +19,6 @@
     "PRP"
   ],
   "result": {
-    "count": 1,
     "id": "industrialforegoing:block_placer"
   }
 }

@@ -1,49 +1,26 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "industrialforegoing:infinity_saw"
+      "type": "neoforge:registered",
+      "value": "industrialforegoing:infinity_saw"
     }
   ],
   "type": "industrialforegoing:dissolution_chamber",
   "input": [
-    {
-      "item": "minecraft:diamond_block"
-    },
-    {
-      "item": "minecraft:diamond_pickaxe"
-    },
-    {
-      "item": "minecraft:diamond_axe"
-    },
-    {
-      "item": "minecraft:diamond_axe"
-    },
-    {
-      "item": "industrialforegoing:range_addon_tier_11"
-    },
-    {
-      "tag": "c:gears/gold"
-    },
-    {
-      "tag": "c:gears/gold"
-    },
-    {
-      "tag": "c:gears/gold"
-    }
+    "minecraft:diamond_block",
+    "minecraft:diamond_pickaxe",
+    "minecraft:diamond_axe",
+    "minecraft:diamond_axe",
+    "industrialforegoing:range_addon_tier_11",
+    "#c:gears/gold",
+    "#c:gears/gold",
+    "#c:gears/gold"
   ],
   "inputFluid": {
     "amount": 2000,
-    "fluid": "industrialforegoing:pink_slime"
+    "ingredient": "industrialforegoing:pink_slime"
   },
   "output": {
-    "components": {
-      "industrialforegoing:infinity_can_charge": true,
-      "industrialforegoing:infinity_item_power": 0,
-      "industrialforegoing:infinity_item_selected_tier": "poor",
-      "industrialforegoing:infinity_item_special": false
-    },
-    "count": 1,
     "id": "industrialforegoing:infinity_saw"
   },
   "processingTime": 400

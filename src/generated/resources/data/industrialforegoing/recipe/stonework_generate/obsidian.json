@@ -3,7 +3,6 @@
   "lavaConsume": 1000,
   "lavaNeed": 1000,
   "output": {
-    "count": 1,
     "id": "minecraft:obsidian"
   },
   "waterConsume": 0,
