@@ -22,7 +22,7 @@
 
 package com.buuz135.industrial.proxy.client.model;
 
-import com.buuz135.industrial.module.ModuleTransportStorage;
+import com.buuz135.industrial.proxy.client.ClientProxy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -47,7 +47,7 @@ public class TransporterBlockModel extends DelegateBlockStateModel {
         if (data == null) return;
         for (var upgrade : data.getUpgrades().values()) {
             if (upgrade == null) continue;
-            var key = ModuleTransportStorage.TRANSPORTER_CACHE.get(upgrade.getFactory().getModel(upgrade.getSide(), upgrade.getAction()));
+            var key = ClientProxy.TRANSPORTER_CACHE.get(upgrade.getFactory().getModel(upgrade.getSide(), upgrade.getAction()));
             if (key != null) parts.add(Minecraft.getInstance().getModelManager().getStandaloneModel(key));
         }
     }
