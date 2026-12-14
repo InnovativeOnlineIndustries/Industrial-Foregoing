@@ -22,8 +22,12 @@
 
 package com.buuz135.industrial.proxy.client;
 
+import com.buuz135.industrial.IndustrialForegoing;
+import com.buuz135.industrial.api.conveyor.ConveyorUpgradeFactory;
+import com.buuz135.industrial.api.transporter.TransporterTypeFactory;
 import com.buuz135.industrial.block.generator.tile.MycelialReactorTile;
 import com.buuz135.industrial.block.tile.IndustrialAreaWorkingTile;
+import com.buuz135.industrial.block.transportstorage.ConveyorBlock;
 import com.buuz135.industrial.block.transportstorage.tile.ConveyorTile;
 import com.buuz135.industrial.block.transportstorage.tile.TransporterTile;
 import com.buuz135.industrial.entity.InfinityLauncherProjectileEntity;
@@ -31,31 +35,31 @@ import com.buuz135.industrial.entity.InfinityNukeEntity;
 import com.buuz135.industrial.entity.InfinityTridentEntity;
 import com.buuz135.industrial.entity.client.*;
 import com.buuz135.industrial.fluid.OreTitaniumFluidType;
+import com.buuz135.industrial.gui.conveyor.ContainerConveyor;
+import com.buuz135.industrial.gui.conveyor.GuiConveyor;
+import com.buuz135.industrial.gui.transporter.ContainerTransporter;
+import com.buuz135.industrial.gui.transporter.GuiTransporter;
+import com.buuz135.industrial.item.MobImprisonmentToolItem;
 import com.buuz135.industrial.item.infinity.InfinityTier;
 import com.buuz135.industrial.item.infinity.ItemInfinity;
 import com.buuz135.industrial.module.*;
 import com.buuz135.industrial.plugin.RecipeViewerHelper;
 import com.buuz135.industrial.proxy.CommonProxy;
 import com.buuz135.industrial.proxy.client.event.IFClientEvents;
+import com.buuz135.industrial.proxy.client.model.ConveyorBlockModel;
+import com.buuz135.industrial.proxy.client.model.TransporterBlockModel;
 import com.buuz135.industrial.proxy.client.particle.ParticleVex;
 import com.buuz135.industrial.proxy.client.render.*;
 import com.buuz135.industrial.proxy.client.render.item.HydroponicSimProcessorISTER;
+import com.buuz135.industrial.proxy.network.BackpackOpenMessage;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.buuz135.industrial.utils.Reference;
+import com.buuz135.industrial.utils.data.IndustrialBlockstateProvider;
 import com.hrznstudio.titanium.event.handler.EventManager;
 import com.hrznstudio.titanium.module.BlockWithTile;
-import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.Codec;
-
-import java.util.Calendar;
-import java.util.List;
-
-import com.buuz135.industrial.item.MobImprisonmentToolItem;
-import com.buuz135.industrial.utils.ItemStackUtils;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.world.item.SpawnEggItem;
-
-import java.util.UUID;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -67,6 +71,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
@@ -79,33 +84,106 @@ import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
-import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
-import net.neoforged.neoforge.client.event.RegisterItemModelsEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent;
-import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.Lazy;
+import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+
+import java.util.*;
 
 @EventBusSubscriber(Dist.CLIENT)
 public class ClientProxy extends CommonProxy {
 
     public static final Identifier CAT_EARS_MODEL_ID = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "block/catears");
     public static final StandaloneModelKey<BlockStateModel> CAT_EARS_MODEL = new StandaloneModelKey<>(CAT_EARS_MODEL_ID::toString);
+    public static final Map<Identifier, StandaloneModelKey<BlockStateModelPart>> CONVEYOR_UPGRADES_CACHE = new HashMap<>();
+    public static final Map<Identifier, StandaloneModelKey<BlockStateModelPart>> TRANSPORTER_CACHE = new HashMap<>();
     public static final ContextKey<UUID> PLAYER_ID = new ContextKey<>(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "player_id"));
     public static Identifier GUI = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/machines.png");
 
     public static KeyMapping OPEN_BACKPACK;
+
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> new ClientProxy().run());
+    }
+
+    @SubscribeEvent
+    public static void registerMenuScreens(RegisterMenuScreensEvent event) {
+        event.register((MenuType<? extends ContainerTransporter>) ContainerTransporter.TYPE.get(), GuiTransporter::new);
+        event.register((MenuType<? extends ContainerConveyor>) ContainerConveyor.TYPE.get(), GuiConveyor::new);
+    }
+
+    @SubscribeEvent
+    public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
+        OPEN_BACKPACK = new KeyMapping("key.industrialforegoing.backpack.desc", -1,
+                KeyMapping.Category.register(Identifier.fromNamespaceAndPath(Reference.MOD_ID, "category")));
+        event.register(OPEN_BACKPACK);
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        if (OPEN_BACKPACK != null && OPEN_BACKPACK.consumeClick()) {
+            IndustrialForegoing.NETWORK.sendToServer(new BackpackOpenMessage(Minecraft.getInstance().hasControlDown()));
+        }
+    }
+
+    @SubscribeEvent
+    public static void addDatagenModels(GatherDataEvent.Client event) {
+        event.createProvider(output -> new IndustrialBlockstateProvider(output, Lazy.of(IndustrialForegoing::getDatagenBlocks)));
+    }
+
+    @SubscribeEvent
+    public static void registerStandaloneModels(ModelEvent.RegisterStandalone event) {
+        event.register(CAT_EARS_MODEL, SimpleUnbakedStandaloneModel.blockStateModel(CAT_EARS_MODEL_ID));
+        CONVEYOR_UPGRADES_CACHE.clear();
+        TRANSPORTER_CACHE.clear();
+        for (var factory : TransporterTypeFactory.FACTORIES) {
+            for (var side : factory.getValidFacings()) {
+                for (var action : TransporterTypeFactory.TransporterAction.values()) {
+                    registerTransportModel(event, TRANSPORTER_CACHE, factory.getModel(side, action));
+                }
+            }
+        }
+        for (var factory : ConveyorUpgradeFactory.FACTORIES) {
+            for (var side : factory.getValidFacings()) {
+                for (var facing : ConveyorBlock.FACING.getPossibleValues()) {
+                    registerTransportModel(event, CONVEYOR_UPGRADES_CACHE, factory.getModel(side, facing));
+                }
+            }
+        }
+    }
+
+    private static void registerTransportModel(ModelEvent.RegisterStandalone event,
+                                               Map<Identifier, StandaloneModelKey<BlockStateModelPart>> models, Identifier id) {
+        var key = new StandaloneModelKey<BlockStateModelPart>(id::toString);
+        if (models.putIfAbsent(id, key) == null) {
+            event.register(key, SimpleUnbakedStandaloneModel.simpleModelWrapper(id));
+        }
+    }
+
+    @SubscribeEvent
+    public static void modifyBakingResult(ModelEvent.ModifyBakingResult event) {
+        event.getBakingResult().blockStateModels().replaceAll((state, model) -> {
+            if (state.is(ModuleTransportStorage.CONVEYOR.getBlock())) return new ConveyorBlockModel(model);
+            if (state.is(ModuleTransportStorage.TRANSPORTER.getBlock())) return new TransporterBlockModel(model);
+            return model;
+        });
+    }
 
     @SubscribeEvent
     public static void registerRenderStates(RegisterRenderStateModifiersEvent event) {

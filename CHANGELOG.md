@@ -1,4 +1,8 @@
-# Version 3.7.0
+# Version 3.7.2
+
+* Fixed server side problems
+
+# Version 3.7.1
 
 * Ported to 26.1.2
 

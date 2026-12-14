@@ -23,7 +23,7 @@
 package com.buuz135.industrial.proxy.client.model;
 
 import com.buuz135.industrial.block.transportstorage.ConveyorBlock;
-import com.buuz135.industrial.module.ModuleTransportStorage;
+import com.buuz135.industrial.proxy.client.ClientProxy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -48,7 +48,7 @@ public class ConveyorBlockModel extends DelegateBlockStateModel {
         if (data == null) return;
         for (var upgrade : data.getUpgrades().values()) {
             if (upgrade == null) continue;
-            var key = ModuleTransportStorage.CONVEYOR_UPGRADES_CACHE.get(upgrade.getFactory().getModel(upgrade.getSide(), state.getValue(ConveyorBlock.FACING)));
+            var key = ClientProxy.CONVEYOR_UPGRADES_CACHE.get(upgrade.getFactory().getModel(upgrade.getSide(), state.getValue(ConveyorBlock.FACING)));
             if (key != null) parts.add(Minecraft.getInstance().getModelManager().getStandaloneModel(key));
         }
     }
