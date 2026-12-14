@@ -234,32 +234,38 @@ public class ItemInfinityTrident extends ItemInfinity {
     //GUI Stuff
     @Override
     public List<IFactory<? extends IScreenAddon>> getScreenAddons(Supplier<ItemStack> stack) {
-        List<IFactory<? extends IScreenAddon>> factory = super.getScreenAddons(stack);
-        factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(154, 20 + 16 * 2, 14, 14, FacingUtil.Sideness.RIGHT).setId(4)));
-        factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(54, 20 + 16 * 2, 14, 14, FacingUtil.Sideness.LEFT).setId(5)));
-        factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 24 + 16 * 2, false) {
-            @Override
-            public String getText() {
-                return ChatFormatting.DARK_GRAY + Component.translatable("enchantment.minecraft.loyalty").append(": ").append(getCurrentLoyalty(stack.get()) + "/" + getMaxLoyalty(stack.get())).getString();
-            }
-        });
-        int y = 16;
-        factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(154, 20 + 16 * 2 + y, 14, 14, FacingUtil.Sideness.RIGHT).setId(6)));
-        factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(54, 20 + 16 * 2 + y, 14, 14, FacingUtil.Sideness.LEFT).setId(7)));
-        factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 24 + 16 * 2 + y, false) {
-            @Override
-            public String getText() {
-                return ChatFormatting.DARK_GRAY + Component.translatable("enchantment.minecraft.riptide").append(": ").append(getCurrentRiptide(stack.get()) + "/" + getMaxRiptide(stack.get())).getString();
-            }
-        });
-        factory.add(() -> new StateButtonAddon(new ButtonComponent(54, 20 + 16 * 2 + y * 2, 14, 14).setId(8), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED)) {
-            @Override
-            public int getState() {
-                return getCurrentChanneling(stack.get()) ? 0 : 1;
-            }
-        });
-        factory.add(() -> new TextScreenAddon(ChatFormatting.DARK_GRAY + Component.translatable("enchantment.minecraft.channeling").getString(), 54 + 14 + 4, 24 + 16 * 2 + y * 2, false));
-        return factory;
+        return ClientScreen.getAddons(this, stack, super.getScreenAddons(stack));
+    }
+
+    private static class ClientScreen {
+        private static List<IFactory<? extends IScreenAddon>> getAddons(ItemInfinityTrident item, Supplier<ItemStack> stack,
+                                                                        List<IFactory<? extends IScreenAddon>> factory) {
+            factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(154, 20 + 16 * 2, 14, 14, FacingUtil.Sideness.RIGHT).setId(4)));
+            factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(54, 20 + 16 * 2, 14, 14, FacingUtil.Sideness.LEFT).setId(5)));
+            factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 24 + 16 * 2, false) {
+                @Override
+                public String getText() {
+                    return ChatFormatting.DARK_GRAY + Component.translatable("enchantment.minecraft.loyalty").append(": ").append(item.getCurrentLoyalty(stack.get()) + "/" + item.getMaxLoyalty(stack.get())).getString();
+                }
+            });
+            int y = 16;
+            factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(154, 20 + 16 * 2 + y, 14, 14, FacingUtil.Sideness.RIGHT).setId(6)));
+            factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(54, 20 + 16 * 2 + y, 14, 14, FacingUtil.Sideness.LEFT).setId(7)));
+            factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 24 + 16 * 2 + y, false) {
+                @Override
+                public String getText() {
+                    return ChatFormatting.DARK_GRAY + Component.translatable("enchantment.minecraft.riptide").append(": ").append(item.getCurrentRiptide(stack.get()) + "/" + item.getMaxRiptide(stack.get())).getString();
+                }
+            });
+            factory.add(() -> new StateButtonAddon(new ButtonComponent(54, 20 + 16 * 2 + y * 2, 14, 14).setId(8), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED)) {
+                @Override
+                public int getState() {
+                    return item.getCurrentChanneling(stack.get()) ? 0 : 1;
+                }
+            });
+            factory.add(() -> new TextScreenAddon(ChatFormatting.DARK_GRAY + Component.translatable("enchantment.minecraft.channeling").getString(), 54 + 14 + 4, 24 + 16 * 2 + y * 2, false));
+            return factory;
+        }
     }
 
     @Override

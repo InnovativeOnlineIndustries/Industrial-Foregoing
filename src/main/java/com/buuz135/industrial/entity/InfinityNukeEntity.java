@@ -63,8 +63,7 @@ public class InfinityNukeEntity extends Entity {
     private int radius = 1;
     private int ticksExploding = 1;
     private ProcessExplosion explosionHelper;
-    private TickeableSound chargingSound;
-    private TickeableSound explodingSound;
+    private ClientSounds clientSounds;
 
     public InfinityNukeEntity(EntityType<? extends InfinityNukeEntity> entityTypeIn, Level worldIn) {
         super(entityTypeIn, worldIn);
@@ -110,23 +109,37 @@ public class InfinityNukeEntity extends Entity {
             this.onClientRemoval();
         }
         if (level().isClientSide()) {
-            tickClient();
+            if (clientSounds == null) clientSounds = new ClientSounds();
+            clientSounds.tick(this);
         }
     }
 
-    private void tickClient() {
-        if (chargingSound == null && this.getEntityData().get(EXPLODING)) {
-            Minecraft.getInstance().getSoundManager().play(chargingSound = new TickeableSound(this.level(), this.blockPosition(), ModuleTool.NUKE_CHARGING.get(), getRadius(), 10, this.level().getRandom()));
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        if (this.isExploding()) return InteractionResult.SUCCESS;
+        if (player.level().isClientSide() && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()) {
+            ClientSounds.arm(this);
         }
-        if (chargingSound != null) {
-            chargingSound.setDistance(getRadius());
-            chargingSound.increase();
-            if (!Minecraft.getInstance().getSoundManager().isActive(chargingSound) && explodingSound == null) {
-                explodingSound = new TickeableSound(this.level(), this.blockPosition(), ModuleTool.NUKE_EXPLOSION.get(), getRadius(), 10, this.level().getRandom());
-                explodingSound.setPitch(1);
-                Minecraft.getInstance().getSoundManager().play(explodingSound);
+        if (!player.level().isClientSide() && hand == InteractionHand.MAIN_HAND) {
+            if (player.getItemInHand(hand).isEmpty()) {
+                if (player.isShiftKeyDown()) {
+                    player.getInventory().placeItemBackInInventory(this.original.copy());
+                    this.remove(RemovalReason.KILLED);
+                    this.onClientRemoval();
+                    return InteractionResult.SUCCESS;
+                } else {
+                    this.setArmed(!isArmed());
+                    return InteractionResult.SUCCESS;
+                }
+            }
+            if (!this.isExploding() && this.isArmed() && player.getItemInHand(hand).getItem().equals(Items.FLINT_AND_STEEL)) {
+                this.setExploding(true);
+                this.setNoGravity(true);
+                player.getItemInHand(hand).hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+                return InteractionResult.SUCCESS;
             }
         }
+        return super.interact(player, hand, location);
     }
 
 
@@ -156,37 +169,34 @@ public class InfinityNukeEntity extends Entity {
         this.setRadius(compound.getIntOr("Radius", 0));
     }
 
+    private static class ClientSounds {
+        private TickeableSound chargingSound;
+        private TickeableSound explodingSound;
 
-    @Override
-    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
-        if (this.isExploding()) return InteractionResult.SUCCESS;
-        if (player.level().isClientSide() && hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()) {
-            arm();
+        private static void arm(InfinityNukeEntity entity) {
+            var client = Minecraft.getInstance();
+            client.getSoundManager().play(new SimpleSoundInstance(ModuleTool.NUKE_ARMING.get(), SoundSource.BLOCKS,
+                    1, 1, entity.level().getRandom(), entity.blockPosition()));
         }
-        if (!player.level().isClientSide() && hand == InteractionHand.MAIN_HAND) {
-            if (player.getItemInHand(hand).isEmpty()) {
-                if (player.isShiftKeyDown()) {
-                    player.getInventory().placeItemBackInInventory(this.original.copy());
-                    this.remove(RemovalReason.KILLED);
-                    this.onClientRemoval();
-                    return InteractionResult.SUCCESS;
-                } else {
-                    this.setArmed(!isArmed());
-                    return InteractionResult.SUCCESS;
+
+        private void tick(InfinityNukeEntity entity) {
+            var soundManager = Minecraft.getInstance().getSoundManager();
+            if (chargingSound == null && entity.isDataExploding()) {
+                chargingSound = new TickeableSound(entity.level(), entity.blockPosition(), ModuleTool.NUKE_CHARGING.get(),
+                        entity.getRadius(), 10, entity.level().getRandom());
+                soundManager.play(chargingSound);
+            }
+            if (chargingSound != null) {
+                chargingSound.setDistance(entity.getRadius());
+                chargingSound.increase();
+                if (!soundManager.isActive(chargingSound) && explodingSound == null) {
+                    explodingSound = new TickeableSound(entity.level(), entity.blockPosition(), ModuleTool.NUKE_EXPLOSION.get(),
+                            entity.getRadius(), 10, entity.level().getRandom());
+                    explodingSound.setPitch(1);
+                    soundManager.play(explodingSound);
                 }
             }
-            if (!this.isExploding() && this.isArmed() && player.getItemInHand(hand).getItem().equals(Items.FLINT_AND_STEEL)) {
-                this.setExploding(true);
-                this.setNoGravity(true);
-                player.getItemInHand(hand).hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-                return InteractionResult.SUCCESS;
-            }
         }
-        return super.interact(player, hand, location);
-    }
-
-    private void arm() {
-        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(ModuleTool.NUKE_ARMING.get(), SoundSource.BLOCKS, 1, 1, Minecraft.getInstance().level.getRandom(), this.blockPosition()));
     }
 
     @Override

@@ -40,13 +40,6 @@ import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import com.hrznstudio.titanium.network.locator.instance.TileEntityLocatorInstance;
 import com.hrznstudio.titanium.network.messages.ButtonClickNetworkMessage;
-
-import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Consumer;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -65,6 +58,12 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 public class EnchantmentFactoryTile extends IndustrialProcessingTile<EnchantmentFactoryTile> {
 
@@ -117,45 +116,7 @@ public class EnchantmentFactoryTile extends IndustrialProcessingTile<Enchantment
                 return super.getText() + ChatFormatting.DARK_GREEN + new DecimalFormat().format(EnchantmentApplicatorTile.getEssenceConsumed(selectedLevel)) + ChatFormatting.DARK_GRAY + "mb";
             }
         });
-        this.addGuiAddonFactory(() -> {
-            var edit = new EditBox(Minecraft.getInstance().font, 0, 0, 40, 12,
-                    Component.translatable("text.industrialforegoing.display.enchantment_level"));
-            edit.setValue(Integer.toString(selectedLevel));
-            edit.setFilter(string -> {
-                if (string.isEmpty()) return true;
-                try {
-                    Integer.decode(string);
-                    return true;
-                } catch (NumberFormatException e) {
-                    return false;
-                }
-            });
-            Consumer<String> sendLevel = string -> {
-                if (!string.isEmpty()) {
-                    CompoundTag compoundTag = new CompoundTag();
-                    compoundTag.putInt("EnchantmentLevel", Integer.decode(string));
-                    Titanium.NETWORK.sendToServer(new ButtonClickNetworkMessage(new TileEntityLocatorInstance(this.getBlockPos()), 5487, compoundTag));
-                }
-            };
-            edit.setResponder(sendLevel);
-            return new WidgetScreenAddon(120, 22, edit) {
-                @Override
-                public boolean isMouseOver(double mouseX, double mouseY) {
-                    return edit.isMouseOver(mouseX, mouseY);
-                }
-
-                @Override
-                public void drawForegroundLayer(GuiGraphicsExtractor graphics, Screen screen, IAssetProvider provider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
-                    String level = Integer.toString(selectedLevel);
-                    if (!edit.isFocused() && !edit.getValue().equals(level)) {
-                        edit.setResponder(null);
-                        edit.setValue(level);
-                        edit.setResponder(sendLevel);
-                    }
-                    super.drawForegroundLayer(graphics, screen, provider, guiX, guiY, mouseX, mouseY, partialTicks);
-                }
-            };
-        });
+        ClientScreen.addLevelInput(this);
         Identifier res = Identifier.fromNamespaceAndPath(Reference.MOD_ID, "textures/gui/machines.png");
         this.addGuiAddonFactory(() -> new TextureScreenAddon(158, 4, 14, 14, res, 96, 233) {
 
@@ -236,5 +197,49 @@ public class EnchantmentFactoryTile extends IndustrialProcessingTile<Enchantment
     public void saveSettings(Player player, CompoundTag tag) {
         super.saveSettings(player, tag);
         tag.putInt("SelectedLevel", this.selectedLevel);
+    }
+
+    private static class ClientScreen {
+        private static void addLevelInput(EnchantmentFactoryTile tile) {
+            tile.addGuiAddonFactory(() -> {
+                var edit = new EditBox(Minecraft.getInstance().font, 0, 0, 40, 12,
+                        Component.translatable("text.industrialforegoing.display.enchantment_level"));
+                edit.setValue(Integer.toString(tile.selectedLevel));
+                edit.setFilter(string -> {
+                    if (string.isEmpty()) return true;
+                    try {
+                        Integer.decode(string);
+                        return true;
+                    } catch (NumberFormatException e) {
+                        return false;
+                    }
+                });
+                Consumer<String> sendLevel = string -> {
+                    if (!string.isEmpty()) {
+                        CompoundTag compoundTag = new CompoundTag();
+                        compoundTag.putInt("EnchantmentLevel", Integer.decode(string));
+                        Titanium.NETWORK.sendToServer(new ButtonClickNetworkMessage(new TileEntityLocatorInstance(tile.getBlockPos()), 5487, compoundTag));
+                    }
+                };
+                edit.setResponder(sendLevel);
+                return new WidgetScreenAddon(120, 22, edit) {
+                    @Override
+                    public boolean isMouseOver(double mouseX, double mouseY) {
+                        return edit.isMouseOver(mouseX, mouseY);
+                    }
+
+                    @Override
+                    public void drawForegroundLayer(GuiGraphicsExtractor graphics, Screen screen, IAssetProvider provider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
+                        String level = Integer.toString(tile.selectedLevel);
+                        if (!edit.isFocused() && !edit.getValue().equals(level)) {
+                            edit.setResponder(null);
+                            edit.setValue(level);
+                            edit.setResponder(sendLevel);
+                        }
+                        super.drawForegroundLayer(graphics, screen, provider, guiX, guiY, mouseX, mouseY, partialTicks);
+                    }
+                };
+            });
+        }
     }
 }

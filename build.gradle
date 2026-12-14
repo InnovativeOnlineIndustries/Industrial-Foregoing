@@ -71,6 +71,8 @@ neoForge {
         }
         server {
             server()
+            gameDirectory = file('run/server')
+            programArgument('--nogui')
         }
         data {
             clientData()

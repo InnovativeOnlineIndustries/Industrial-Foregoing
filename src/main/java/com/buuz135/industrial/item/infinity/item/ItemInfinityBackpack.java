@@ -53,14 +53,6 @@ import com.hrznstudio.titanium.network.locator.PlayerInventoryFinder;
 import com.hrznstudio.titanium.network.locator.instance.HeldStackLocatorInstance;
 import com.hrznstudio.titanium.network.locator.instance.InventoryStackLocatorInstance;
 import com.hrznstudio.titanium.recipe.generator.TitaniumShapedRecipeBuilder;
-
-import java.text.NumberFormat;
-import java.util.*;
-import java.util.function.BiFunction;
-import java.util.function.Supplier;
-
-import javax.annotation.Nullable;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
@@ -110,6 +102,12 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
+
+import javax.annotation.Nullable;
+import java.text.NumberFormat;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 
 public class ItemInfinityBackpack extends ItemInfinity {
 
@@ -175,10 +173,9 @@ public class ItemInfinityBackpack extends ItemInfinity {
 
     public static void sync(Level world, String id, ServerPlayer player) {
         var data = BackpackDataManager.getData(world);
-        if (data != null) {
-            var backpack = data.getBackpack(id);
-            if (backpack != null)
-                IndustrialForegoing.NETWORK.sendTo(new BackpackSyncMessage(id, backpack.serializeNBT(world.registryAccess())), player);
+        if (data != null && id != null) {
+            var backpack = data.getOrCreateBackpack(id);
+            IndustrialForegoing.NETWORK.sendTo(new BackpackSyncMessage(id, backpack.serializeNBT(world.registryAccess())), player);
         }
     }
 
@@ -498,65 +495,71 @@ public class ItemInfinityBackpack extends ItemInfinity {
 
     @Override
     public List<IFactory<? extends IScreenAddon>> getScreenAddons(Supplier<ItemStack> stack) {
-        List<IFactory<? extends IScreenAddon>> factory = new ArrayList<>();
-        for (int i = 0; i < BackpackDataManager.SLOT_AMOUNT; i++) {
-            int x = i % 8;
-            int y = i / 8;
-            int finalI = i;
-            factory.add(() -> new SlotDefinitionGuiAddon(new ButtonComponent(17 + 18 * x, 22 + 18 * y, 17, 17).setId(4), finalI) {
-                @Override
-                public ItemStack getItemStack() {
-                    return stack.get();
-                }
-            });
-        }
-        factory.add(() -> new AssetScreenAddon(AssetTypes.AUGMENT_BACKGROUND_LEFT_TALL, -27, 10, true));
-        factory.add(() -> new AssetScreenAddon(AssetTypes.AUGMENT_BACKGROUND, 175, 10, true));
-        int x = 181;
-        int y = 19;
-        factory.add(() -> new StateButtonAddon(new ButtonComponent(x, 16 + y * 0, 14, 14).setId(10), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED, ChatFormatting.GREEN + Component.translatable("tooltip.industrialforegoing.backpack.magnet_enabled").getString(), ChatFormatting.DARK_GRAY + Component.translatable("tooltip.industrialforegoing.backpack.needs_biofuel").getString()), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED, ChatFormatting.RED + Component.translatable("tooltip.industrialforegoing.backpack.magnet_disabled").getString())) {
-            @Override
-            public int getState() {
-                return isMagnetEnabled(stack.get()) ? 0 : 1;
+        return ClientScreen.getAddons(this, stack);
+    }
+
+    private static class ClientScreen {
+        private static List<IFactory<? extends IScreenAddon>> getAddons(ItemInfinityBackpack item, Supplier<ItemStack> stack) {
+            List<IFactory<? extends IScreenAddon>> factory = new ArrayList<>();
+            for (int i = 0; i < BackpackDataManager.SLOT_AMOUNT; i++) {
+                int x = i % 8;
+                int y = i / 8;
+                int finalI = i;
+                factory.add(() -> new SlotDefinitionGuiAddon(new ButtonComponent(17 + 18 * x, 22 + 18 * y, 17, 17).setId(4), finalI) {
+                    @Override
+                    public ItemStack getItemStack() {
+                        return stack.get();
+                    }
+                });
             }
-        });
-        factory.add(() -> new StateButtonAddon(new ButtonComponent(x, 16 + y * 1, 14, 14).setId(11),
-                new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED,
-                        ChatFormatting.GREEN + Component.translatable("tooltip.industrialforegoing.backpack.pickup_all").getString(),
-                        ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra").getString(),
-                        ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra_1").getString()),
-                new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_PULL,
-                        ChatFormatting.GREEN + Component.translatable("tooltip.industrialforegoing.backpack.item_pickup_enabled").getString(),
-                        ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra").getString(),
-                        ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra_1").getString()),
-                new StateButtonInfo(2, AssetTypes.BUTTON_SIDENESS_PUSH,
-                        ChatFormatting.GREEN + Component.translatable("tooltip.industrialforegoing.backpack.xp_pickup_enabled").getString(),
-                        ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra").getString(),
-                        ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra_1").getString()),
-                new StateButtonInfo(3, AssetTypes.BUTTON_SIDENESS_DISABLED,
-                        ChatFormatting.RED + Component.translatable("tooltip.industrialforegoing.backpack.pickup_disabled").getString(),
-                        ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra").getString(),
-                        ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra_1").getString())) {
-            @Override
-            public int getState() {
-                return getPickUpMode(stack.get());
-            }
-        });
-        factory.add(() -> new StateButtonAddon(new ButtonComponent(x, 16 + y * 2, 14, 14).setId(3), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED, ChatFormatting.GREEN + Component.translatable("text.industrialforegoing.display.charging").getString() + Component.translatable("text.industrialforegoing.display.enabled").getString()), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED, ChatFormatting.RED + Component.translatable("text.industrialforegoing.display.charging").getString() + Component.translatable("text.industrialforegoing.display.disabled").getString())) {
-            @Override
-            public int getState() {
-                return ItemInfinity.canCharge(stack.get()) ? 0 : 1;
-            }
-        });
-        if (isSpecial(stack.get())) {
-            factory.add(() -> new StateButtonAddon(new ButtonComponent(x, 16 + y * 3, 14, 14).setId(-10), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED, ChatFormatting.GOLD + Component.translatable("text.industrialforegoing.display.special").getString()), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED, ChatFormatting.GOLD + Component.translatable("text.industrialforegoing.display.special").getString())) {
+            factory.add(() -> new AssetScreenAddon(AssetTypes.AUGMENT_BACKGROUND_LEFT_TALL, -27, 10, true));
+            factory.add(() -> new AssetScreenAddon(AssetTypes.AUGMENT_BACKGROUND, 175, 10, true));
+            int x = 181;
+            int y = 19;
+            factory.add(() -> new StateButtonAddon(new ButtonComponent(x, 16 + y * 0, 14, 14).setId(10), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED, ChatFormatting.GREEN + Component.translatable("tooltip.industrialforegoing.backpack.magnet_enabled").getString(), ChatFormatting.DARK_GRAY + Component.translatable("tooltip.industrialforegoing.backpack.needs_biofuel").getString()), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED, ChatFormatting.RED + Component.translatable("tooltip.industrialforegoing.backpack.magnet_disabled").getString())) {
                 @Override
                 public int getState() {
-                    return ((ItemInfinityBackpack) ModuleTool.INFINITY_BACKPACK.get()).isSpecialEnabled(stack.get()) ? 0 : 1;
+                    return isMagnetEnabled(stack.get()) ? 0 : 1;
                 }
             });
+            factory.add(() -> new StateButtonAddon(new ButtonComponent(x, 16 + y * 1, 14, 14).setId(11),
+                    new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED,
+                            ChatFormatting.GREEN + Component.translatable("tooltip.industrialforegoing.backpack.pickup_all").getString(),
+                            ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra").getString(),
+                            ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra_1").getString()),
+                    new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_PULL,
+                            ChatFormatting.GREEN + Component.translatable("tooltip.industrialforegoing.backpack.item_pickup_enabled").getString(),
+                            ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra").getString(),
+                            ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra_1").getString()),
+                    new StateButtonInfo(2, AssetTypes.BUTTON_SIDENESS_PUSH,
+                            ChatFormatting.GREEN + Component.translatable("tooltip.industrialforegoing.backpack.xp_pickup_enabled").getString(),
+                            ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra").getString(),
+                            ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra_1").getString()),
+                    new StateButtonInfo(3, AssetTypes.BUTTON_SIDENESS_DISABLED,
+                            ChatFormatting.RED + Component.translatable("tooltip.industrialforegoing.backpack.pickup_disabled").getString(),
+                            ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra").getString(),
+                            ChatFormatting.GRAY + Component.translatable("tooltip.industrialforegoing.backpack.pickup_extra_1").getString())) {
+                @Override
+                public int getState() {
+                    return getPickUpMode(stack.get());
+                }
+            });
+            factory.add(() -> new StateButtonAddon(new ButtonComponent(x, 16 + y * 2, 14, 14).setId(3), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED, ChatFormatting.GREEN + Component.translatable("text.industrialforegoing.display.charging").getString() + Component.translatable("text.industrialforegoing.display.enabled").getString()), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED, ChatFormatting.RED + Component.translatable("text.industrialforegoing.display.charging").getString() + Component.translatable("text.industrialforegoing.display.disabled").getString())) {
+                @Override
+                public int getState() {
+                    return ItemInfinity.canCharge(stack.get()) ? 0 : 1;
+                }
+            });
+            if (item.isSpecial(stack.get())) {
+                factory.add(() -> new StateButtonAddon(new ButtonComponent(x, 16 + y * 3, 14, 14).setId(-10), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED, ChatFormatting.GOLD + Component.translatable("text.industrialforegoing.display.special").getString()), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED, ChatFormatting.GOLD + Component.translatable("text.industrialforegoing.display.special").getString())) {
+                    @Override
+                    public int getState() {
+                        return ((ItemInfinityBackpack) ModuleTool.INFINITY_BACKPACK.get()).isSpecialEnabled(stack.get()) ? 0 : 1;
+                    }
+                });
+            }
+            return new ArrayList<>(factory);
         }
-        return new ArrayList<>(factory);
     }
 
     @Override

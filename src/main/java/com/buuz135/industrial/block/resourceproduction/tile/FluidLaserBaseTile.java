@@ -130,32 +130,7 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
                 return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.depth").getString();
             }
         });
-        this.addGuiAddonFactory(() -> {
-            var edit = new EditBox(Minecraft.getInstance().font, 80, 26, 40, 12, Component.literal(this.miningDepth + "")) {
-                @Override
-                public String getValue() {
-                    return miningDepth + "";
-                }
-            };
-            edit.setValue(miningDepth + "");
-            edit.setFilter(string -> {
-                if (string.isEmpty()) return true;
-                try {
-                    Integer.decode(string);
-                    return true;
-                } catch (NumberFormatException e) {
-                    return false;
-                }
-            });
-            edit.setResponder(string -> {
-                if (!string.isEmpty()) {
-                    CompoundTag compoundTag = new CompoundTag();
-                    compoundTag.putInt("MiningLevel", Integer.decode(string));
-                    Titanium.NETWORK.sendToServer(new ButtonClickNetworkMessage(new TileEntityLocatorInstance(this.getBlockPos()), 5487, compoundTag));
-                }
-            });
-            return new WidgetScreenAddon(102, 85, edit);
-        });
+        ClientScreen.addDepthInput(this);
     }
 
     @Override
@@ -251,5 +226,36 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
             this.miningDepth = tag.getIntOr("FL_miningDepth", 0);
         }
         super.loadSettings(player, tag);
+    }
+
+    private static class ClientScreen {
+        private static void addDepthInput(FluidLaserBaseTile tile) {
+            tile.addGuiAddonFactory(() -> {
+                var edit = new EditBox(Minecraft.getInstance().font, 80, 26, 40, 12, Component.literal(tile.miningDepth + "")) {
+                    @Override
+                    public String getValue() {
+                        return tile.miningDepth + "";
+                    }
+                };
+                edit.setValue(tile.miningDepth + "");
+                edit.setFilter(string -> {
+                    if (string.isEmpty()) return true;
+                    try {
+                        Integer.decode(string);
+                        return true;
+                    } catch (NumberFormatException e) {
+                        return false;
+                    }
+                });
+                edit.setResponder(string -> {
+                    if (!string.isEmpty()) {
+                        CompoundTag compoundTag = new CompoundTag();
+                        compoundTag.putInt("MiningLevel", Integer.decode(string));
+                        Titanium.NETWORK.sendToServer(new ButtonClickNetworkMessage(new TileEntityLocatorInstance(tile.getBlockPos()), 5487, compoundTag));
+                    }
+                });
+                return new WidgetScreenAddon(102, 85, edit);
+            });
+        }
     }
 }

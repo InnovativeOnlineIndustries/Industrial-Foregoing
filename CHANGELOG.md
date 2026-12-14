@@ -1,3 +1,7 @@
+# Version
+
+* Fixed more server side issues
+
 # Version 3.7.2
 
 * Fixed server side problems
