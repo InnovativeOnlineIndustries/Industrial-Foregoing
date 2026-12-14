@@ -271,7 +271,13 @@ public class TransporterTile extends ActiveTile<TransporterTile> implements IBlo
     }
 
     public IFactory<? extends IScreenAddon> getAugmentBackground() {
-        return () -> new AssetScreenAddon(AssetTypes.AUGMENT_BACKGROUND, 175, 4, true);
+        return ClientScreen.getAugmentBackground();
+    }
+
+    private static class ClientScreen {
+        private static IFactory<? extends IScreenAddon> getAugmentBackground() {
+            return () -> new AssetScreenAddon(AssetTypes.AUGMENT_BACKGROUND, 175, 4, true);
+        }
     }
 
     private List<ItemStack> getItemStackAugments() {

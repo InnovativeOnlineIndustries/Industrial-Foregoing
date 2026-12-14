@@ -365,42 +365,48 @@ public class ItemInfinity extends IFCustomItem implements MenuProvider, IButtonH
 
     @Override
     public List<IFactory<? extends IScreenAddon>> getScreenAddons(Supplier<ItemStack> stack) {
-        List<IFactory<? extends IScreenAddon>> factory = new ArrayList<>();
-        factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(154, 20, 14, 14, FacingUtil.Sideness.RIGHT).setId(2)));
-        factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(54, 20, 14, 14, FacingUtil.Sideness.LEFT).setId(1)));
-        factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 24, false) {
-            @Override
-            public String getText() {
-                InfinityTier current = ItemInfinity.getSelectedTier(stack.get());
-                return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.display.area").getString() + getFormattedArea(stack.get(), current, current.getRadius(), usesDepth);
-            }
-        });
-        factory.add(() -> new StateButtonAddon(new ButtonComponent(54, 36, 14, 14).setId(3), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED)) {
-            @Override
-            public int getState() {
-                return ItemInfinity.canCharge(stack.get()) ? 0 : 1;
-            }
-        });
-        factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 40, false) {
-            @Override
-            public String getText() {
-                if (ItemInfinity.canCharge(stack.get())) {//setStyle
-                    return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.display.charging").getString() + ChatFormatting.GREEN + Component.translatable("text.industrialforegoing.display.enabled").getString();
-                } else {
-                    return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.display.charging").getString() + ChatFormatting.RED + Component.translatable("text.industrialforegoing.display.disabled").getString();
-                }
-            }
-        });
-        if (isSpecial(stack.get())) {
-            factory.add(() -> new StateButtonAddon(new ButtonComponent(12, 80, 14, 15).setId(-10), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED)) {
+        return ClientScreen.getAddons(this, stack);
+    }
+
+    private static class ClientScreen {
+        private static List<IFactory<? extends IScreenAddon>> getAddons(ItemInfinity item, Supplier<ItemStack> stack) {
+            List<IFactory<? extends IScreenAddon>> factory = new ArrayList<>();
+            factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(154, 20, 14, 14, FacingUtil.Sideness.RIGHT).setId(2)));
+            factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(54, 20, 14, 14, FacingUtil.Sideness.LEFT).setId(1)));
+            factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 24, false) {
                 @Override
-                public int getState() {
-                    return ItemInfinity.this.isSpecialEnabled(stack.get()) ? 0 : 1;
+                public String getText() {
+                    InfinityTier current = ItemInfinity.getSelectedTier(stack.get());
+                    return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.display.area").getString() + item.getFormattedArea(stack.get(), current, current.getRadius(), item.usesDepth);
                 }
             });
-            factory.add(() -> new TextScreenAddon(ChatFormatting.GOLD + Component.translatable("text.industrialforegoing.display.special").getString(), 12 + 14 + 4, 84, false));
+            factory.add(() -> new StateButtonAddon(new ButtonComponent(54, 36, 14, 14).setId(3), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED)) {
+                @Override
+                public int getState() {
+                    return ItemInfinity.canCharge(stack.get()) ? 0 : 1;
+                }
+            });
+            factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 40, false) {
+                @Override
+                public String getText() {
+                    if (ItemInfinity.canCharge(stack.get())) {//setStyle
+                        return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.display.charging").getString() + ChatFormatting.GREEN + Component.translatable("text.industrialforegoing.display.enabled").getString();
+                    } else {
+                        return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.display.charging").getString() + ChatFormatting.RED + Component.translatable("text.industrialforegoing.display.disabled").getString();
+                    }
+                }
+            });
+            if (item.isSpecial(stack.get())) {
+                factory.add(() -> new StateButtonAddon(new ButtonComponent(12, 80, 14, 15).setId(-10), new StateButtonInfo(0, AssetTypes.BUTTON_SIDENESS_ENABLED), new StateButtonInfo(1, AssetTypes.BUTTON_SIDENESS_DISABLED)) {
+                    @Override
+                    public int getState() {
+                        return item.isSpecialEnabled(stack.get()) ? 0 : 1;
+                    }
+                });
+                factory.add(() -> new TextScreenAddon(ChatFormatting.GOLD + Component.translatable("text.industrialforegoing.display.special").getString(), 12 + 14 + 4, 84, false));
+            }
+            return factory;
         }
-        return factory;
     }
 
     public IFactory<InfinityTankStorage> getTankConstructor(ItemAccess access) {

@@ -273,16 +273,22 @@ public class ItemInfinityHammer extends ItemInfinity {
 
     @Override
     public List<IFactory<? extends IScreenAddon>> getScreenAddons(Supplier<ItemStack> stack) {
-        List<IFactory<? extends IScreenAddon>> factory = super.getScreenAddons(stack);
-        factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(154, 20 + 16 * 2, 14, 14, FacingUtil.Sideness.RIGHT).setId(4)));
-        factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(54, 20 + 16 * 2, 14, 14, FacingUtil.Sideness.LEFT).setId(5)));
-        factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 24 + 16 * 2, false) {
-            @Override
-            public String getText() {
-                return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.display.beheading").append(": ").append(getCurrentBeheading(stack.get()) + "/" + getMaxBeheading(stack.get())).getString();
-            }
-        });
-        return factory;
+        return ClientScreen.getAddons(this, stack, super.getScreenAddons(stack));
+    }
+
+    private static class ClientScreen {
+        private static List<IFactory<? extends IScreenAddon>> getAddons(ItemInfinityHammer item, Supplier<ItemStack> stack,
+                                                                        List<IFactory<? extends IScreenAddon>> factory) {
+            factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(154, 20 + 16 * 2, 14, 14, FacingUtil.Sideness.RIGHT).setId(4)));
+            factory.add(() -> new ArrowButtonScreenAddon((ArrowButtonComponent) new ArrowButtonComponent(54, 20 + 16 * 2, 14, 14, FacingUtil.Sideness.LEFT).setId(5)));
+            factory.add(() -> new TextScreenAddon("", 54 + 14 + 4, 24 + 16 * 2, false) {
+                @Override
+                public String getText() {
+                    return ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.display.beheading").append(": ").append(item.getCurrentBeheading(stack.get()) + "/" + item.getMaxBeheading(stack.get())).getString();
+                }
+            });
+            return factory;
+        }
     }
 
     @Override

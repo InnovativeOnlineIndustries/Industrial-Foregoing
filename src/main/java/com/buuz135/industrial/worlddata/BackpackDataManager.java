@@ -24,18 +24,6 @@ package com.buuz135.industrial.worlddata;
 
 import com.buuz135.industrial.utils.ItemStackUtils;
 import com.buuz135.industrial.utils.Reference;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.UUID;
-
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -52,6 +40,16 @@ import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.UUID;
 
 public class BackpackDataManager extends SavedData {
     public static HashMap<String, BackpackItemHandler> CLIENT_SIDE_BACKPACKS = new HashMap<>();
@@ -74,8 +72,14 @@ public class BackpackDataManager extends SavedData {
     }
 
     public void createBackPack(UUID uuid) {
-        this.itemHandlers.put(uuid.toString(), new BackpackItemHandler(this));
-        setDirty();
+        getOrCreateBackpack(uuid.toString());
+    }
+
+    public BackpackItemHandler getOrCreateBackpack(String id) {
+        return itemHandlers.computeIfAbsent(id, key -> {
+            setDirty();
+            return new BackpackItemHandler(this);
+        });
     }
 
     public BackpackItemHandler getBackpack(String id) {

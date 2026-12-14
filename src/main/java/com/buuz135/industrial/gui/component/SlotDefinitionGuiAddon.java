@@ -38,6 +38,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -48,7 +49,7 @@ import java.util.List;
 
 public abstract class SlotDefinitionGuiAddon extends BasicButtonAddon {
 
-    private int slotId;
+    private final int slotId;
 
     public SlotDefinitionGuiAddon(ButtonComponent buttonComponent, int slotId) {
         super(buttonComponent);
@@ -68,7 +69,7 @@ public abstract class SlotDefinitionGuiAddon extends BasicButtonAddon {
                     guiGraphics.nextStratum();
                     guiGraphics.pose().scale(0.5f, 0.5f);
                     String amount = NumberUtils.getFormatedBigNumber(display.getAmount());
-                    guiGraphics.text(Minecraft.getInstance().font, amount, (int) ((guiX + getPosX() + 17 - Minecraft.getInstance().font.width(amount) / 2f) * 2), (guiY + getPosY() + 13) * 2, 0xFFFFFF, true);
+                    guiGraphics.text(Minecraft.getInstance().font, amount, (int) ((guiX + getPosX() + 17 - Minecraft.getInstance().font.width(amount) / 2f) * 2), (guiY + getPosY() + 13) * 2, 0xFFFFFFFF, true);
                     guiGraphics.pose().popMatrix();
                 }
             }
@@ -77,7 +78,7 @@ public abstract class SlotDefinitionGuiAddon extends BasicButtonAddon {
 
     @Override
     public void drawForegroundLayer(GuiGraphicsExtractor guiGraphics, Screen screen, IAssetProvider provider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
-        if (isMouseOver(mouseX - guiX, mouseY - guiY)) {
+        if (isMouseOver(mouseX, mouseY)) {
             guiGraphics.pose().pushMatrix();
             guiGraphics.nextStratum();
             AssetUtil.drawSelectingOverlay(guiGraphics, getPosX(), getPosY(), getPosX() + getXSize() - 1, getPosY() + getYSize() - 1);
@@ -86,23 +87,23 @@ public abstract class SlotDefinitionGuiAddon extends BasicButtonAddon {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        //Minecraft.getInstance().getSoundHandler().play(new SimpleSound(SoundEvents.UI_BUTTON_CLICK, SoundCategory.PLAYERS, 1f, 1f, Minecraft.getInstance().player.getPosition())); //getPosition
-        Screen screen = Minecraft.getInstance().screen;
-        if (screen instanceof AbstractContainerScreen && ((AbstractContainerScreen) screen).getMenu() instanceof ILocatable) {
-            if (!isMouseOver(mouseX - ((AbstractContainerScreen<?>) screen).getGuiLeft(), mouseY - ((AbstractContainerScreen<?>) screen).getGuiTop()))
-                return false;
-            ILocatable locatable = (ILocatable) ((AbstractContainerScreen) screen).getMenu();
-            CompoundTag compoundNBT = new CompoundTag();
-            compoundNBT.putString("Id", getItemStack().get(IFAttachments.INFINITY_BACKPACK_ID));
-            compoundNBT.putInt("Slot", slotId);
-            compoundNBT.putInt("Button", button);
-            compoundNBT.putBoolean("Shift", Minecraft.getInstance().hasShiftDown());
-            compoundNBT.putBoolean("Ctrl", Minecraft.getInstance().hasControlDown());
-            Titanium.NETWORK.sendToServer(new ButtonClickNetworkMessage(locatable.getLocatorInstance(), 4, compoundNBT));
-            return true;
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (!(Minecraft.getInstance().screen instanceof AbstractContainerScreen<?> screen)
+                || !(screen.getMenu() instanceof ILocatable locatable)
+                || !isMouseOver(event.x(), event.y())) {
+            return false;
         }
-        return false;
+        String backpackId = getItemStack().get(IFAttachments.INFINITY_BACKPACK_ID);
+        if (backpackId == null) return false;
+
+        CompoundTag click = new CompoundTag();
+        click.putString("Id", backpackId);
+        click.putInt("Slot", slotId);
+        click.putInt("Button", event.button());
+        click.putBoolean("Shift", event.hasShiftDown());
+        click.putBoolean("Ctrl", event.hasControlDown());
+        Titanium.NETWORK.sendToServer(new ButtonClickNetworkMessage(locatable.getLocatorInstance(), getButton().getId(), click));
+        return true;
     }
 
     public abstract ItemStack getItemStack();

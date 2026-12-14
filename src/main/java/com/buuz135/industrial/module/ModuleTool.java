@@ -37,7 +37,10 @@ import com.buuz135.industrial.utils.BlockUtils;
 import com.buuz135.industrial.utils.IFAttachments;
 import com.buuz135.industrial.utils.Reference;
 import com.buuz135.industrial.worlddata.BackpackDataManager;
+import com.hrznstudio.titanium.api.IFactory;
+import com.hrznstudio.titanium.api.client.IScreenAddonProvider;
 import com.hrznstudio.titanium.block.BasicTileBlock;
+import com.hrznstudio.titanium.block.tile.IScreenInfoProvider;
 import com.hrznstudio.titanium.capability.CapabilityItemStackHolder;
 import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
 import com.hrznstudio.titanium.event.handler.EventManager;
@@ -54,6 +57,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -89,15 +93,21 @@ public class ModuleTool implements IModule {
     public static DeferredHolder<Item, Item> INFINITY_NUKE;
     public static Holder<EntityType<?>> INFINITY_NUKE_ENTITY_TYPE;
 
-    private static ItemStackHarness createInfinityHarness(net.minecraft.world.item.ItemStack stack) {
+    private static ItemStackHarness createInfinityHarness(ItemStack stack) {
         var item = (ItemInfinity) stack.getItem();
         var access = ItemAccess.forStack(stack);
-        return new ItemStackHarness(stack, () -> {
-            var addons = new java.util.ArrayList<com.hrznstudio.titanium.api.IFactory<?>>();
+        return new InfinityItemStackHarness(stack, () -> {
+            var addons = new java.util.ArrayList<IFactory<?>>();
             addons.addAll(item.getEnergyConstructor(access).create().getScreenAddons());
             addons.addAll(item.getTankConstructor(access).create().getScreenAddons());
             return addons;
-        }, item, CapabilityItemStackHolder.ITEMSTACK_HOLDER_CAPABILITY);
+        }, item);
+    }
+
+    private static class InfinityItemStackHarness extends ItemStackHarness implements IScreenInfoProvider {
+        private InfinityItemStackHarness(ItemStack stack, IScreenAddonProvider addons, ItemInfinity item) {
+            super(stack, addons, item, CapabilityItemStackHolder.ITEMSTACK_HOLDER_CAPABILITY);
+        }
     }
 
     @Override

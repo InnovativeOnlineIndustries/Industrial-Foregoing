@@ -74,11 +74,16 @@ public class ItemStackUtils {
 
 
     public static int getColor(ItemStack stack) {
-        var minecraft = Minecraft.getInstance();
-        var renderState = new ItemStackRenderState();
-        minecraft.getItemModelResolver().updateForTopItem(renderState, stack, ItemDisplayContext.GUI, minecraft.level, minecraft.player, 0);
-        var material = renderState.pickParticleMaterial(RandomSource.create());
-        return material == null ? -1 : ColorUtils.getColorFrom(material.sprite());
+        return Client.getColor(stack);
     }
 
+    private static class Client {
+        private static int getColor(ItemStack stack) {
+            var minecraft = Minecraft.getInstance();
+            var renderState = new ItemStackRenderState();
+            minecraft.getItemModelResolver().updateForTopItem(renderState, stack, ItemDisplayContext.GUI, minecraft.level, minecraft.player, 0);
+            var material = renderState.pickParticleMaterial(RandomSource.create());
+            return material == null ? -1 : ColorUtils.getColorFrom(material.sprite());
+        }
+    }
 }
