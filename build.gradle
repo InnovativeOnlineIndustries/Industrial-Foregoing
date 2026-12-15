@@ -105,7 +105,7 @@ dependencies {
     if (project.use_emi != "true") {
         runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     }
-    implementation "curse.maven:titanium-287342:9815893"
+    implementation "curse.maven:titanium-287342:10306885"
     compileOnly "curse.maven:jade-324717:9156414"
     compileOnly "curse.maven:patchouli-306770:8404543"
     compileOnly "maven.modrinth:curios:${curios_version}"
