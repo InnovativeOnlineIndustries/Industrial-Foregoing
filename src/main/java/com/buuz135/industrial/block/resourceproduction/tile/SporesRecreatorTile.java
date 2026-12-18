@@ -25,7 +25,7 @@ package com.buuz135.industrial.block.resourceproduction.tile;
 import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.resourceproduction.SporeRecreatorConfig;
 import com.buuz135.industrial.module.ModuleResourceProduction;
-import com.buuz135.industrial.utils.FluidUtils;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
@@ -40,7 +40,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import javax.annotation.Nonnull;
 
@@ -87,16 +87,21 @@ public class SporesRecreatorTile extends IndustrialProcessingTile<SporesRecreato
     public boolean canIncrease() {
         return !ItemHandlerUtil.getFirstItem(input).isEmpty() && tank.getFluidAmount() >= 100
                 && (ItemHandlerUtil.getFirstItem(input).is(Tags.Items.MUSHROOMS) ? tank.getFluid().getFluid().isSame(Fluids.WATER) : tank.getFluid().getFluid().isSame(Fluids.LAVA))
-                && ItemUtil.insertItemReturnRemaining(output, new ItemStack(ItemHandlerUtil.getFirstItem(input).getItem(), 2), true, null).isEmpty();
+                && ItemStackUtils.insertForced(output, new ItemStack(ItemHandlerUtil.getFirstItem(input).getItem(), 2), true).isEmpty();
     }
 
     @Override
     public Runnable onFinish() {
         return () -> {
-            ItemStack outputStack = new ItemStack(ItemHandlerUtil.getFirstItem(input).getItem(), 2);
-            FluidUtils.extractForced(tank, 100, false);
-            ItemHandlerUtil.getFirstItem(input).shrink(1);
-            ItemUtil.insertItemReturnRemaining(output, outputStack, false, null);
+            int slot = ItemStackUtils.getFirstOccupiedSlot(input);
+            if (slot < 0 || !canIncrease()) return;
+            ItemStack outputStack = new ItemStack(input.getStackInSlot(slot).getItem(), 2);
+            try (var transaction = Transaction.openRoot()) {
+                if (!ItemStackUtils.insertForced(output, outputStack, transaction).isEmpty()) return;
+                if (ItemStackUtils.extractForced(input, slot, 1, transaction).isEmpty()) return;
+                if (tank.extractForced(tank.getResource(0), 100, transaction) != 100) return;
+                transaction.commit();
+            }
         };
     }
 

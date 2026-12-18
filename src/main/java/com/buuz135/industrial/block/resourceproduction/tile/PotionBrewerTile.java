@@ -37,14 +37,7 @@ import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import com.hrznstudio.titanium.component.progress.ProgressBarComponent;
 import com.hrznstudio.titanium.filter.ItemStackFilter;
-import com.hrznstudio.titanium.util.InventoryUtil;
 import com.hrznstudio.titanium.util.ItemHandlerUtil;
-
-import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -61,7 +54,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile> {
 
@@ -152,7 +150,7 @@ public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile>
     @Override
     public boolean canIncrease() {
         if (blaze.getProgress() + 20 <= blaze.getMaxProgress() && !this.blazeInput.getStackInSlot(0).isEmpty()) {
-            this.blazeInput.getStackInSlot(0).shrink(1);
+            ItemStackUtils.extractForced(this.blazeInput, 0, 1);
             blaze.setProgress(blaze.getProgress() + 20);
         }
         if (ItemHandlerUtil.isEmpty(output)) {
@@ -170,11 +168,16 @@ public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile>
         return () -> {
             if (this.state == 0) {
                 int bottleAmount = Math.min(3, this.bottleInput.getStackInSlot(0).getCount());
-                for (int i = 0; i < bottleAmount; i++) {
-                    var stack = new ItemStack(Items.POTION);
-                    stack.set(DataComponents.POTION_CONTENTS, PotionContents.EMPTY.withPotion(Potions.WATER));
-                    ItemUtil.insertItemReturnRemaining(this.output, stack, false, null);
-                    this.bottleInput.getStackInSlot(0).shrink(1);
+                if (bottleAmount == 0 || this.water.getFluidAmount() != 1000) return;
+                try (var transaction = Transaction.openRoot()) {
+                    for (int i = 0; i < bottleAmount; i++) {
+                        var stack = new ItemStack(Items.POTION);
+                        stack.set(DataComponents.POTION_CONTENTS, PotionContents.EMPTY.withPotion(Potions.WATER));
+                        if (!ItemStackUtils.insertForced(this.output, stack, transaction).isEmpty()) return;
+                    }
+                    if (ItemStackUtils.extractForced(this.bottleInput, 0, bottleAmount, transaction).getCount() != bottleAmount)
+                        return;
+                    transaction.commit();
                 }
                 ++this.state;
             } else {
@@ -228,13 +231,15 @@ public class PotionBrewerTile extends IndustrialProcessingTile<PotionBrewerTile>
     private void brewPotions(int slot) {
         NonNullList<ItemStack> input = NonNullList.create();
         ItemStack ingredient = this.brewingItems.getInventory().getStackInSlot(slot);
-        input.addAll(InventoryUtil.getStacks(this.output));
+        for (int i = 0; i < this.output.getSlots(); i++) {
+            input.add(this.output.getStackInSlot(i));
+        }
 
         if (EventHooks.onPotionAttemptBrew(input)) return;
 
-        input.replaceAll(potionItem -> this.level.potionBrewing().mix(ingredient, potionItem));
+        input.replaceAll(potionItem -> potionItem.isEmpty() ? ItemStack.EMPTY : this.level.potionBrewing().mix(ingredient, potionItem));
 
-        ingredient.shrink(1);
+        if (ItemStackUtils.extractForced(this.brewingItems.getInventory(), slot, 1).isEmpty()) return;
 
         EventHooks.onPotionBrewed(input);
 

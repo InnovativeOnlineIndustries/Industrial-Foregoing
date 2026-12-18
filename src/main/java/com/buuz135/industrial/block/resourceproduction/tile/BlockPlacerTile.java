@@ -33,6 +33,7 @@ import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -65,6 +66,7 @@ public class BlockPlacerTile extends IndustrialAreaWorkingTile<BlockPlacerTile> 
                     if (!input.getStackInSlot(i).isEmpty() && input.getStackInSlot(i).getItem() instanceof BlockItem) {
                         IFFakePlayer fakePlayer = (IFFakePlayer) IndustrialForegoing.getFakePlayer(level, pointed, this.getUuid());
                         if (fakePlayer.placeBlock(this.level, pointed, input.getStackInSlot(i))) {
+                            input.setStackInSlot(i, fakePlayer.getItemInHand(InteractionHand.MAIN_HAND));
                             increasePointer();
                             return new WorkAction(1, getPowerPerOperation);
                         }

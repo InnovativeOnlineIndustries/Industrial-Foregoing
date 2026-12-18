@@ -26,7 +26,6 @@ import com.buuz135.industrial.block.tile.IndustrialWorkingTile;
 import com.buuz135.industrial.config.machine.generator.BioReactorConfig;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleGenerator;
-import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IndustrialTags;
 import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
@@ -51,8 +50,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import javax.annotation.Nonnull;
 import java.util.Arrays;
@@ -134,10 +133,17 @@ public class BioReactorTile extends IndustrialWorkingTile<BioReactorTile> {
             if (efficiency <= 0) return new WorkAction(1, 0);
             int fluidAmount = ((efficiency - 1) * 40 + 93) * efficiency + 2;
             if (water.getFluidAmount() >= fluidAmount && biofuel.getCapacity() - biofuel.getFluidAmount() >= fluidAmount) {
-                FluidUtils.extractForced(water, fluidAmount, false);
-                FluidUtils.insertForced(biofuel, new FluidStack(ModuleCore.BIOFUEL.getSourceFluid().get(), fluidAmount), false);
-                for (int i = 0; i < input.getInventory().getSlots(); i++) {
-                    input.getInventory().getStackInSlot(i).shrink(1);
+                try (var transaction = Transaction.openRoot()) {
+                    if (water.extractForced(water.getResource(0), fluidAmount, transaction) != fluidAmount)
+                        return new WorkAction(1, 0);
+                    if (biofuel.insertForced(FluidResource.of(ModuleCore.BIOFUEL.getSourceFluid().get()), fluidAmount, transaction) != fluidAmount)
+                        return new WorkAction(1, 0);
+                    for (int i = 0; i < input.getInventory().getSlots(); i++) {
+                        if (!input.getInventory().getResource(i).isEmpty() && ItemStackUtils.extractForced(input.getInventory(), i, 1, transaction).isEmpty()) {
+                            return new WorkAction(1, 0);
+                        }
+                    }
+                    transaction.commit();
                 }
                 return new WorkAction(1, getPowerPerOperation);
             }

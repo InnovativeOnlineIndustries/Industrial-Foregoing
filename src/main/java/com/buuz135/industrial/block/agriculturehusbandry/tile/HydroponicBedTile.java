@@ -11,21 +11,15 @@ import com.buuz135.industrial.registry.IFRegistries;
 import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IFAttachments;
 import com.buuz135.industrial.utils.IndustrialTags;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.buuz135.industrial.utils.apihandlers.plant.TreePlantRecollectable;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
 import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
+import com.hrznstudio.titanium.component.inventory.InventoryComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import com.hrznstudio.titanium.component.progress.ProgressBarComponent;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Supplier;
-
-import javax.annotation.Nonnull;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +40,12 @@ import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.ItemUtil;
+
+import javax.annotation.Nonnull;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 public class HydroponicBedTile extends IndustrialWorkingTile<HydroponicBedTile> {
 
@@ -138,7 +138,13 @@ public class HydroponicBedTile extends IndustrialWorkingTile<HydroponicBedTile> 
                 sim.acceptExecution(planted, drops);
                 simulationOutput.set(IFAttachments.HYDROPONIC_SIMULATION_PROCESSOR, sim.toNBT(level.registryAccess()));
             }
-            drops.forEach(stack -> ItemUtil.insertItemReturnRemaining(output, stack, false, null));
+            for (ItemStack stack : drops) {
+                if (output instanceof InventoryComponent<?> inventory) {
+                    ItemStackUtils.insertForced(inventory, stack, false);
+                } else {
+                    ItemUtil.insertItemReturnRemaining(output, stack, false, null);
+                }
+            }
             if (tile instanceof IndustrialAreaWorkingTile<?> && cachedRecollectable.shouldCheckNextPlant(level, up, level.getBlockState(up))) {
                 ((IndustrialAreaWorkingTile<?>) tile).increasePointer();
             }
@@ -147,6 +153,16 @@ public class HydroponicBedTile extends IndustrialWorkingTile<HydroponicBedTile> 
         }
 
         return false;
+    }
+
+    private boolean tryToHarvestAndReplant(BlockPos pos, BlockState state, Supplier<PlantRecollectable> plantSupplier) {
+        ItemStack simulationOutput = this.simulation_slot.getStackInSlot(0);
+        if (!tryToHarvestAndReplant(this.level, pos, state, this.output, this.etherBuffer, this, plantSupplier, simulationOutput))
+            return false;
+        if (!ItemStack.matches(simulationOutput, this.simulation_slot.getStackInSlot(0))) {
+            this.simulation_slot.setStackInSlot(0, simulationOutput);
+        }
+        return true;
     }
 
     private void findRecollectable(Level level, BlockPos up, BlockState state) {
@@ -196,11 +212,11 @@ public class HydroponicBedTile extends IndustrialWorkingTile<HydroponicBedTile> 
                         FluidUtils.extractForced(this.water, 10, false);
                         return new WorkAction(1, HydroponicBedConfig.powerPerOperation);
                     } else if (this.etherBuffer.getProgress() > 0) {
-                        tryToHarvestAndReplant(this.level, up, state, this.output, this.etherBuffer, this, plantRecollectableSupplier, this.simulation_slot.getStackInSlot(0));
+                        tryToHarvestAndReplant(up, state, plantRecollectableSupplier);
                         return new WorkAction(1, HydroponicBedConfig.powerPerOperation);
                     }
                 } else {
-                    if (!tryToHarvestAndReplant(this.level, up, state, this.output, this.etherBuffer, this, plantRecollectableSupplier, this.simulation_slot.getStackInSlot(0))) {
+                    if (!tryToHarvestAndReplant(up, state, plantRecollectableSupplier)) {
                         if (this.etherBuffer.getProgress() > 0) {
                             for (int i = 0; i < 10; i++) {
                                 this.level.getBlockState(up).randomTick((ServerLevel) this.level, up, this.level.getRandom());

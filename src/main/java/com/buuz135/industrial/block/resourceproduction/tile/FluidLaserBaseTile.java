@@ -167,6 +167,9 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
                 continue;
             }
 
+            var result = FluidUtils.ingredientStacks(recipe.output)[0];
+            if (FluidUtils.insertForced(output, result, true) != result.getAmount()) continue;
+
             if (recipe.entityData.isPresent()) {
                 var entityData = recipe.entityData.get();
 
@@ -180,12 +183,13 @@ public class FluidLaserBaseTile extends IndustrialMachineTile<FluidLaserBaseTile
                         }
                     }
 
-                    candidate.hurt(candidate.damageSources().generic(), 5);
-                    FluidUtils.insertForced(output, FluidUtils.ingredientStacks(recipe.output)[0].copy(), false);
+                    if (FluidUtils.insertForced(output, result, false) == result.getAmount()) {
+                        candidate.hurt(candidate.damageSources().generic(), 5);
+                    }
                     return;
                 }
             } else {
-                FluidUtils.insertForced(output, FluidUtils.ingredientStacks(recipe.output)[0].copy(), false);
+                FluidUtils.insertForced(output, result, false);
                 return;
             }
         }

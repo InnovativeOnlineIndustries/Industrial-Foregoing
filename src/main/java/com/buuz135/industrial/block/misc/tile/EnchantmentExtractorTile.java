@@ -26,7 +26,6 @@ import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.misc.EnchantmentExtractorConfig;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleMisc;
-import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IndustrialTags;
 import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
@@ -56,9 +55,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.util.Collections;
 import java.util.List;
@@ -136,51 +134,65 @@ public class EnchantmentExtractorTile extends IndustrialProcessingTile<Enchantme
 
     @Override
     public boolean canIncrease() {
-        return !this.inputEnchantedItem.getStackInSlot(0).isEmpty() && !ItemStackUtils.isInventoryFull(this.outputNoEnchantedItem) && (this.extractEnchants ? !this.inputBook.getStackInSlot(0).isEmpty() && !ItemStackUtils.isInventoryFull(this.outputEnchantedBook) : this.tank.getCapacity() >= this.tank.getFluidAmount() + getEnchantmentXp(this.inputEnchantedItem.getStackInSlot(0)) * 20);
+        return process(true);
     }
 
     @Override
     public Runnable onFinish() {
-        return () -> {
-            ItemStack input = this.inputEnchantedItem.getStackInSlot(0);
-            if (extractEnchants) {
-                ItemEnchantments.Mutable map = new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(input));
-                if (map.keySet().size() > 0) {
-                    Holder<Enchantment> selected = map.keySet().iterator().next();
-                    ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-                    ItemEnchantments.Mutable bookEnchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-                    bookEnchantments.set(selected, map.getLevel(selected));
-                    EnchantmentHelper.setEnchantments(book, bookEnchantments.toImmutable());
-                    if (map.keySet().stream().allMatch(enchantmentHolder -> enchantmentHolder.is(EnchantmentTags.CURSE))) {
-                        ItemStack output = input.copy();
-                        input.shrink(1);
-                        ItemUtil.insertItemReturnRemaining(this.outputNoEnchantedItem, output, false, null);
-                    } else if (map.keySet().size() == 1) {
-                        ItemStack output = removeEnchantments(input, input.getDamageValue(), input.getCount());
-                        input.shrink(1);
-                        ItemUtil.insertItemReturnRemaining(this.outputNoEnchantedItem, output, false, null);
-                        ItemUtil.insertItemReturnRemaining(this.outputEnchantedBook, book, false, null);
-                        this.inputBook.getStackInSlot(0).shrink(1);
-                    } else {
-                        ItemEnchantments.Mutable cleanMap = new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(input));
-                        cleanMap.removeIf(enchantmentHolder -> enchantmentHolder.equals(selected));
-                        if (input.getItem() == Items.ENCHANTED_BOOK) {
-                            input.remove(DataComponents.ENCHANTMENTS);
-                            input.remove(DataComponents.STORED_ENCHANTMENTS);
-                        }
-                        EnchantmentHelper.setEnchantments(input, cleanMap.toImmutable());
-                        ItemUtil.insertItemReturnRemaining(this.outputEnchantedBook, book, false, null);
-                        this.inputBook.getStackInSlot(0).shrink(1);
-                    }
-                }
+        return () -> process(false);
+    }
+
+    private boolean process(boolean simulate) {
+        ItemStack input = this.inputEnchantedItem.getStackInSlot(0);
+        if (input.isEmpty()) return false;
+        ItemStack itemOutput = ItemStack.EMPTY;
+        ItemStack bookOutput = ItemStack.EMPTY;
+        ItemStack remainingInput = ItemStack.EMPTY;
+        int essence = 0;
+
+        if (extractEnchants) {
+            if (this.inputBook.getStackInSlot(0).isEmpty()) return false;
+            ItemEnchantments.Mutable map = new ItemEnchantments.Mutable(EnchantmentHelper.getEnchantmentsForCrafting(input));
+            if (map.keySet().isEmpty()) return false;
+            if (map.keySet().stream().allMatch(enchantment -> enchantment.is(EnchantmentTags.CURSE))) {
+                itemOutput = input.copyWithCount(1);
             } else {
-                int essence = getEnchantmentXp(input) * 20;
-                ItemStack output = removeEnchantments(input, input.getDamageValue(), input.getCount());
-                input.shrink(1);
-                ItemUtil.insertItemReturnRemaining(this.outputNoEnchantedItem, output, false, null);
-                FluidUtils.insertForced(this.tank, new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), essence), false);
+                Holder<Enchantment> selected = map.keySet().iterator().next();
+                bookOutput = new ItemStack(Items.ENCHANTED_BOOK);
+                ItemEnchantments.Mutable bookEnchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+                bookEnchantments.set(selected, map.getLevel(selected));
+                EnchantmentHelper.setEnchantments(bookOutput, bookEnchantments.toImmutable());
+                if (map.keySet().size() == 1) {
+                    itemOutput = removeEnchantments(input, input.getDamageValue(), 1);
+                } else {
+                    map.removeIf(enchantment -> enchantment.equals(selected));
+                    remainingInput = input.copyWithCount(1);
+                    if (remainingInput.is(Items.ENCHANTED_BOOK)) {
+                        remainingInput.remove(DataComponents.ENCHANTMENTS);
+                        remainingInput.remove(DataComponents.STORED_ENCHANTMENTS);
+                    }
+                    EnchantmentHelper.setEnchantments(remainingInput, map.toImmutable());
+                }
             }
-        };
+        } else {
+            essence = getEnchantmentXp(input) * 20;
+            itemOutput = removeEnchantments(input, input.getDamageValue(), 1);
+        }
+
+        try (var transaction = Transaction.openRoot()) {
+            if (!ItemStackUtils.insertForced(this.outputNoEnchantedItem, itemOutput, transaction).isEmpty())
+                return false;
+            if (!ItemStackUtils.insertForced(this.outputEnchantedBook, bookOutput, transaction).isEmpty()) return false;
+            if (!bookOutput.isEmpty() && ItemStackUtils.extractForced(this.inputBook, 0, 1, transaction).isEmpty())
+                return false;
+            if (essence > 0 && tank.insertForced(FluidResource.of(ModuleCore.ESSENCE.getSourceFluid().get()), essence, transaction) != essence)
+                return false;
+            if (ItemStackUtils.extractForced(this.inputEnchantedItem, 0, 1, transaction).isEmpty()) return false;
+            if (!ItemStackUtils.insertForced(this.inputEnchantedItem, remainingInput, transaction).isEmpty())
+                return false;
+            if (!simulate) transaction.commit();
+            return true;
+        }
     }
 
     @Override

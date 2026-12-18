@@ -22,7 +22,7 @@ public class FluidExtractorEmiRecipe extends CustomEmiRecipe {
                 combineIng(
                         fromInput(EmiIngredient.of(recipe.value().input))
                 ),
-                fromOutput(new ItemStack(recipe.value().result.getBlock()), recipe.value().output));
+                fromOutput(new ItemStack(recipe.value().result.getBlock()), recipe.value().getFluidOutput()));
         this.recipe = recipe;
     }
 
@@ -48,7 +48,7 @@ public class FluidExtractorEmiRecipe extends CustomEmiRecipe {
 
         widgets.addDrawable(0, 0, 0, 0, (draw, mouseX, mouseY, delta) -> {
             draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + Component.translatable("text.industrialforegoing.jei.recipe.production").getString(), 80, 6, 0xFFFFFF, false);
-            draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + "" + recipe.value().output.getAmount() + Component.translatable("text.industrialforegoing.jei.recipe.mb_work").getString(), 80, 6 + (Minecraft.getInstance().font.lineHeight + 2) * 1, 0xFFFFFF, false);
+            draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_GRAY + "" + recipe.value().getFluidOutput().getAmount() + Component.translatable("text.industrialforegoing.jei.recipe.mb_work").getString(), 80, 6 + (Minecraft.getInstance().font.lineHeight + 2) * 1, 0xFFFFFF, false);
             if (recipe.value().outputsLatex()) {
                 draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_AQUA + "" + Component.translatable("text.industrialforegoing.jei.recipe.tripled_when").getString(), 80, 6 + (Minecraft.getInstance().font.lineHeight + 2) * 2, 0xFFFFFF, false);
                 draw.text(Minecraft.getInstance().font, ChatFormatting.DARK_AQUA + "" + Component.translatable("text.industrialforegoing.jei.recipe.powered").getString(), 80, 6 + (Minecraft.getInstance().font.lineHeight + 2) * 3, 0xFFFFFF, false);

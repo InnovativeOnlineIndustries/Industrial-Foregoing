@@ -22,6 +22,7 @@
 
 package com.buuz135.industrial.utils;
 
+import com.hrznstudio.titanium.component.inventory.InventoryComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.HolderLookup;
@@ -39,6 +40,8 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 public class ItemStackUtils {
 
@@ -62,6 +65,76 @@ public class ItemStackUtils {
 
     public static boolean isInventoryFull(ResourceHandler<ItemResource> handler) {
         return net.neoforged.neoforge.transfer.ResourceHandlerUtil.isFull(handler);
+    }
+
+    public static boolean isInventoryFull(InventoryComponent<?> inventory) {
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            var resource = inventory.getResource(slot);
+            int capacity = resource.isEmpty() ? inventory.getSlotLimit(slot) : Math.min(inventory.getSlotLimit(slot), resource.getMaxStackSize());
+            if (inventory.getAmountAsInt(slot) < capacity) return false;
+        }
+        return true;
+    }
+
+    public static int getFirstOccupiedSlot(ResourceHandler<ItemResource> handler) {
+        for (int slot = 0; slot < handler.size(); slot++) {
+            if (!handler.getResource(slot).isEmpty()) return slot;
+        }
+        return -1;
+    }
+
+    public static ItemStack insertForced(InventoryComponent<?> inventory, ItemStack stack, boolean simulate) {
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        if (simulate) {
+            var resource = ItemResource.of(stack);
+            int remaining = stack.getCount();
+            for (int slot = 0; slot < inventory.size() && remaining > 0; slot++) {
+                var stored = inventory.getResource(slot);
+                if (stored.isEmpty() || stored.equals(resource)) {
+                    int capacity = Math.min(inventory.getSlotLimit(slot), resource.getMaxStackSize());
+                    remaining -= Math.max(0, capacity - inventory.getAmountAsInt(slot));
+                }
+            }
+            return stack.copyWithCount(Math.max(0, remaining));
+        }
+        try (var transaction = Transaction.openRoot()) {
+            ItemStack remaining = insertForced(inventory, stack, transaction);
+            transaction.commit();
+            return remaining;
+        }
+    }
+
+    public static ItemStack insertForced(InventoryComponent<?> inventory, ItemStack stack, TransactionContext transaction) {
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        var filter = inventory.getInsertPredicate();
+        inventory.setInputFilter((item, slot) -> true);
+        try {
+            int inserted = inventory.insert(ItemResource.of(stack), stack.getCount(), transaction);
+            return stack.copyWithCount(stack.getCount() - inserted);
+        } finally {
+            inventory.setInputFilter(filter);
+        }
+    }
+
+    public static ItemStack extractForced(InventoryComponent<?> inventory, int slot, int amount) {
+        try (var transaction = Transaction.openRoot()) {
+            ItemStack extracted = extractForced(inventory, slot, amount, transaction);
+            transaction.commit();
+            return extracted;
+        }
+    }
+
+    public static ItemStack extractForced(InventoryComponent<?> inventory, int slot, int amount, TransactionContext transaction) {
+        var resource = inventory.getResource(slot);
+        if (resource.isEmpty()) return ItemStack.EMPTY;
+        var filter = inventory.getExtractPredicate();
+        inventory.setOutputFilter((item, index) -> true);
+        try {
+            int extracted = inventory.extract(slot, resource, amount, transaction);
+            return resource.toStack(extracted);
+        } finally {
+            inventory.setOutputFilter(filter);
+        }
     }
 
     public static boolean isChorusFlower(ItemStack stack) {

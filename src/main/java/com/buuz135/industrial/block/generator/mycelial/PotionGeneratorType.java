@@ -80,7 +80,7 @@ public class PotionGeneratorType implements IMycelialGeneratorType {
             if (stack.getCount() == 1) {
                 ((SidedInventoryComponent<?>) inputs[0]).setStackInSlot(0, new ItemStack(Items.GLASS_BOTTLE));
             } else {
-                stack.shrink(1);
+                ((SidedInventoryComponent<?>) inputs[0]).extractItem(0, 1, false);
             }
             return calculate(calculate);
         }

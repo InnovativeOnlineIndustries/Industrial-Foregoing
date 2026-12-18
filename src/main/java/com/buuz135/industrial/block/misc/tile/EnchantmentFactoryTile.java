@@ -26,8 +26,8 @@ import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.misc.EnchantmentFactoryConfig;
 import com.buuz135.industrial.gui.component.TextureScreenAddon;
 import com.buuz135.industrial.module.ModuleMisc;
-import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IndustrialTags;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.buuz135.industrial.utils.Reference;
 import com.hrznstudio.titanium.Titanium;
 import com.hrznstudio.titanium.annotation.Save;
@@ -58,6 +58,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -140,26 +141,27 @@ public class EnchantmentFactoryTile extends IndustrialProcessingTile<Enchantment
 
     @Override
     public boolean canIncrease() {
-        long amount = this.tank.getFluidAmount();
+        if (this.selectedLevel <= 0 || this.inputFirst.getStackInSlot(0).isEmpty() || !this.output.getStackInSlot(0).isEmpty())
+            return false;
         var capability = this.level.getCapability(Capabilities.Fluid.BLOCK, this.worldPosition.above(), Direction.DOWN);
-        if (capability != null) {
-            amount += EnchantmentApplicatorTile.getMatchingAmount(capability);
+        try (var transaction = Transaction.openRoot()) {
+            return EnchantmentApplicatorTile.consumeEssence(EnchantmentApplicatorTile.getEssenceConsumed(this.selectedLevel), capability, this.tank, transaction);
         }
-        return this.selectedLevel > 0 && amount >= EnchantmentApplicatorTile.getEssenceConsumed(this.selectedLevel) && !this.inputFirst.getStackInSlot(0).isEmpty() && this.output.getStackInSlot(0).isEmpty();
     }
 
     @Override
     public Runnable onFinish() {
         return () -> {
+            if (!canIncrease()) return;
             ItemStack output = EnchantmentHelper.enchantItem(this.level.getRandom(), this.inputFirst.getStackInSlot(0).copy(), this.selectedLevel, this.level.registryAccess(), Optional.empty());
-            this.inputFirst.setStackInSlot(0, ItemStack.EMPTY);
-            this.output.setStackInSlot(0, output);
             var amount = EnchantmentApplicatorTile.getEssenceConsumed(this.selectedLevel);
             var capability = this.level.getCapability(Capabilities.Fluid.BLOCK, this.worldPosition.above(), Direction.DOWN);
-            if (capability != null) {
-                amount = EnchantmentApplicatorTile.drainAmount(amount, capability);
+            try (var transaction = Transaction.openRoot()) {
+                if (!EnchantmentApplicatorTile.consumeEssence(amount, capability, this.tank, transaction)) return;
+                if (!ItemStackUtils.insertForced(this.output, output, transaction).isEmpty()) return;
+                if (ItemStackUtils.extractForced(this.inputFirst, 0, 1, transaction).isEmpty()) return;
+                transaction.commit();
             }
-            if (amount > 0) FluidUtils.extractForced(this.tank, amount, false);
         };
     }
 

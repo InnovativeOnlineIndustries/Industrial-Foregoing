@@ -27,6 +27,7 @@ import com.buuz135.industrial.config.machine.resourceproduction.DyeMixerConfig;
 import com.buuz135.industrial.gui.component.ItemGuiAddon;
 import com.buuz135.industrial.module.ModuleResourceProduction;
 import com.buuz135.industrial.utils.ColorUtils;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
 import com.hrznstudio.titanium.client.screen.addon.ProgressBarScreenAddon;
@@ -44,7 +45,6 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import javax.annotation.Nonnull;
 import java.text.NumberFormat;
@@ -188,17 +188,17 @@ public class DyeMixerTile extends IndustrialProcessingTile<DyeMixerTile> {
 
     @Override
     public boolean canIncrease() {
-        increaseBar(inputRed.getStackInSlot(0), red);
-        increaseBar(inputGreen.getStackInSlot(0), green);
-        increaseBar(inputBlue.getStackInSlot(0), blue);
+        increaseBar(inputRed, red);
+        increaseBar(inputGreen, green);
+        increaseBar(inputBlue, blue);
         ColorUsage color = colorUsages[dye];
         ItemStack dye = new ItemStack(ColorUtils.dyeItem(DyeColor.byId(this.dye)));
-        return red.getProgress() >= color.r && green.getProgress() >= color.g && blue.getProgress() >= color.b && ItemUtil.insertItemReturnRemaining(output, dye, true, null).isEmpty();
+        return red.getProgress() >= color.r && green.getProgress() >= color.g && blue.getProgress() >= color.b && ItemStackUtils.insertForced(output, dye, true).isEmpty();
     }
 
-    private void increaseBar(ItemStack stack, ProgressBarComponent bar) {
-        if (bar.getProgress() + 3 <= bar.getMaxProgress() && !stack.isEmpty()) {
-            stack.shrink(1);
+    private void increaseBar(SidedInventoryComponent<?> inventory, ProgressBarComponent bar) {
+        if (bar.getProgress() + 3 <= bar.getMaxProgress() && !inventory.getStackInSlot(0).isEmpty()) {
+            ItemStackUtils.extractForced(inventory, 0, 1);
             bar.setProgress(bar.getProgress() + 3);
             markForUpdate();
         }
@@ -208,12 +208,11 @@ public class DyeMixerTile extends IndustrialProcessingTile<DyeMixerTile> {
     public Runnable onFinish() {
         return () -> {
             ItemStack dye = new ItemStack(ColorUtils.dyeItem(DyeColor.byId(this.dye)));
-            if (ItemUtil.insertItemReturnRemaining(output, dye, true, null).isEmpty()) {
-                ColorUsage color = colorUsages[this.dye];
+            ColorUsage color = colorUsages[this.dye];
+            if (red.getProgress() >= color.r && green.getProgress() >= color.g && blue.getProgress() >= color.b && ItemStackUtils.insertForced(output, dye, false).isEmpty()) {
                 red.setProgress(red.getProgress() - color.r);
                 green.setProgress(green.getProgress() - color.g);
                 blue.setProgress(blue.getProgress() - color.b);
-                ItemUtil.insertItemReturnRemaining(output, dye, false, null);
                 markForUpdate();
             }
         };

@@ -66,7 +66,6 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.transfer.item.ItemUtil;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -164,7 +163,7 @@ public class OreLaserBaseTile extends IndustrialMachineTile<OreLaserBaseTile> im
                 .toList();
             if (!items.isEmpty()) {
                 ItemStack stack = WeightedList.of(items).getRandomOrThrow(this.level.getRandom());
-                ItemUtil.insertItemReturnRemaining(output, stack, false, null);
+                ItemStackUtils.insertForced(output, stack, false);
             }
         }
     }

@@ -5,20 +5,18 @@ import com.buuz135.industrial.config.machine.resourceproduction.SimulatedHydropo
 import com.buuz135.industrial.item.HydroponicSimulationProcessorItem;
 import com.buuz135.industrial.module.ModuleAgricultureHusbandry;
 import com.buuz135.industrial.utils.IFAttachments;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
-
-import java.util.ArrayList;
-import java.util.List;
-
-import javax.annotation.Nonnull;
-
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.transfer.item.ItemUtil;
+
+import javax.annotation.Nonnull;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SimulatedHydroponicBedTile extends IndustrialWorkingTile<SimulatedHydroponicBedTile> {
 
@@ -133,11 +131,12 @@ public class SimulatedHydroponicBedTile extends IndustrialWorkingTile<SimulatedH
                         }
                         this.simulation.acceptExecution(crop, boostDrops);
                         simulationProcessor.set(IFAttachments.HYDROPONIC_SIMULATION_PROCESSOR, simulation.toNBT(level.registryAccess()));
+                        this.simulation_slot.setStackInSlot(0, simulationProcessor);
 
                     }
 
                     // Add drops to output
-                    generatedDrops.forEach(stack -> ItemUtil.insertItemReturnRemaining(output, stack, false, null));
+                    generatedDrops.forEach(stack -> ItemStackUtils.insertForced(output, stack, false));
                     return new WorkAction(1, SimulatedHydroponicBedConfig.powerPerOperation);
 
                 }

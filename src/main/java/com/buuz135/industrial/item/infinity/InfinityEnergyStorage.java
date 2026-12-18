@@ -123,11 +123,11 @@ public class InfinityEnergyStorage<T extends IComponentHarness> extends EnergySt
     }
 
     public boolean canReceive() {
-        return true;
+        return itemAccess == null || itemAccess.getResource().toStack().getOrDefault(IFAttachments.INFINITY_ITEM_CAN_CHARGE, true);
     }
 
     public long getLongEnergyStored() {
-        return this.energy;
+        return itemAccess == null ? this.energy : Math.min(capacity, itemAccess.getResource().toStack().getOrDefault(IFAttachments.INFINITY_ITEM_POWER, 0L));
     }
 
     public long getLongCapacity() {

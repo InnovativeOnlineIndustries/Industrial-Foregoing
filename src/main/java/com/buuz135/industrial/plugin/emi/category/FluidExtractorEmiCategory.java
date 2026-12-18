@@ -24,7 +24,7 @@ public class FluidExtractorEmiCategory extends EmiRecipeCategory {
         return (o1, o2) -> {
             FluidExtractorEmiRecipe e1 = (FluidExtractorEmiRecipe) o1;
             FluidExtractorEmiRecipe e2 = (FluidExtractorEmiRecipe) o2;
-            return Integer.compare(e2.getRecipe().value().output.getAmount(), e1.getRecipe().value().output.getAmount());
+            return Integer.compare(e2.getRecipe().value().getFluidOutput().getAmount(), e1.getRecipe().value().getFluidOutput().getAmount());
         };
     }
 }

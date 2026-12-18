@@ -81,7 +81,7 @@ public class FireworkGeneratorType implements IMycelialGeneratorType {
         if (inputs.length > 0 && inputs[0] instanceof SidedInventoryComponent && ((SidedInventoryComponent<?>) inputs[0]).getStackInSlot(0).getCount() > 0) {
             ItemStack stack = ((SidedInventoryComponent<?>) inputs[0]).getStackInSlot(0);
             Pair<Integer, Integer> power = calculate(stack);
-            stack.shrink(1);
+            ((SidedInventoryComponent<?>) inputs[0]).extractItem(0, 1, false);
             return power;
         }
         return Pair.of(0, 80);

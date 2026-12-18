@@ -53,22 +53,16 @@ public class InfinityChargerTile extends IndustrialMachineTile<InfinityChargerTi
     @Override
     public void serverTick(Level level, BlockPos pos, BlockState state, InfinityChargerTile blockEntity) {
         if (!chargingSlot.getStackInSlot(0).isEmpty() && this.shouldWork()) {
-            var iEnergyStorage = ItemAccess.forStack(chargingSlot.getStackInSlot(0)).getCapability(Capabilities.Energy.ITEM);
-            if (iEnergyStorage != null && this.getEnergyStorage() instanceof InfinityEnergyStorage) {
-                if (iEnergyStorage instanceof InfinityEnergyStorage) {
-                    long added = Math.min(Long.MAX_VALUE - ((InfinityEnergyStorage) iEnergyStorage).getLongEnergyStored(), Math.min(((InfinityEnergyStorage<InfinityChargerTile>) this.getEnergyStorage()).getLongCapacity(), ((InfinityEnergyStorage<InfinityChargerTile>) this.getEnergyStorage()).getLongEnergyStored()));
-                    ((InfinityEnergyStorage) iEnergyStorage).setEnergyStored(((InfinityEnergyStorage) iEnergyStorage).getLongEnergyStored() + added);
-                    ((InfinityEnergyStorage<InfinityChargerTile>) this.getEnergyStorage()).setEnergyStored(((InfinityEnergyStorage<InfinityChargerTile>) this.getEnergyStorage()).getLongEnergyStored() - added);
-                    markForUpdate();
-                } else {
-                    var battery = (InfinityEnergyStorage<InfinityChargerTile>) this.getEnergyStorage();
-                    try (var transaction = Transaction.openRoot()) {
-                        int added = iEnergyStorage.insert(battery.getEnergyStored(), transaction);
-                        if (added > 0) {
-                            transaction.commit();
-                            battery.setEnergyStored(battery.getLongEnergyStored() - added);
-                            markForUpdate();
-                        }
+            var iEnergyStorage = ItemAccess.forHandlerIndexStrict(chargingSlot, 0).getCapability(Capabilities.Energy.ITEM);
+            if (iEnergyStorage != null && this.getEnergyStorage() instanceof InfinityEnergyStorage<?> battery) {
+                try (var transaction = Transaction.openRoot()) {
+                    long added = iEnergyStorage instanceof InfinityEnergyStorage<?> infinityStorage
+                            ? infinityStorage.insertLong(battery.getLongEnergyStored(), transaction)
+                            : iEnergyStorage.insert(battery.getEnergyStored(), transaction);
+                    if (added > 0) {
+                        transaction.commit();
+                        battery.setEnergyStored(battery.getLongEnergyStored() - added);
+                        markForUpdate();
                     }
                 }
             }

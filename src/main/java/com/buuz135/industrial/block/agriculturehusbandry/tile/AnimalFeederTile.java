@@ -26,6 +26,7 @@ import com.buuz135.industrial.block.tile.RangeManager;
 import com.buuz135.industrial.config.machine.agriculturehusbandry.AnimalFeederConfig;
 import com.buuz135.industrial.module.ModuleAgricultureHusbandry;
 import com.buuz135.industrial.utils.BlockUtils;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
@@ -38,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import javax.annotation.Nonnull;
 import java.util.List;
@@ -79,8 +81,14 @@ public class AnimalFeederTile extends IndustrialAreaWorkingTile<AnimalFeederTile
                     int secondSlot = findFeedingSlot(secondParent, firstSlot);
                     if (secondSlot < 0) continue;
 
-                    ItemStack firstFood = input.extractItem(firstSlot, 1, false);
-                    ItemStack secondFood = input.extractItem(secondSlot, 1, false);
+                    ItemStack firstFood;
+                    ItemStack secondFood;
+                    try (var transaction = Transaction.openRoot()) {
+                        firstFood = ItemStackUtils.extractForced(input, firstSlot, 1, transaction);
+                        secondFood = ItemStackUtils.extractForced(input, secondSlot, 1, transaction);
+                        if (firstFood.isEmpty() || secondFood.isEmpty()) continue;
+                        transaction.commit();
+                    }
                     firstParent.setInLove(null);
                     secondParent.setInLove(null);
                     returnFeedingRemainder(firstParent, firstFood);

@@ -45,6 +45,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidStackTemplate;
 
 public class FluidExtractorRecipe implements Recipe<CraftingInput> {
 
@@ -52,17 +53,21 @@ public class FluidExtractorRecipe implements Recipe<CraftingInput> {
             Ingredient.CODEC.fieldOf("input").forGetter(o -> o.input),
             BlockState.CODEC.fieldOf("result").forGetter(o -> o.result),
             Codec.FLOAT.fieldOf("breakChance").forGetter(o -> o.breakChance),
-            FluidStack.CODEC.fieldOf("output").forGetter(o -> o.output),
+            FluidStackTemplate.CODEC.fieldOf("output").forGetter(o -> o.output),
             Codec.BOOL.fieldOf("defaultRecipe").forGetter(o -> o.defaultRecipe)
     ).apply(in, FluidExtractorRecipe::new));
 
     public Ingredient input;
     public BlockState result;
     public float breakChance;
-    public FluidStack output;
+    private FluidStackTemplate output;
     public boolean defaultRecipe;
 
     public FluidExtractorRecipe(Ingredient input, BlockState result, float breakChance, FluidStack output, boolean defaultRecipe) {
+        this(input, result, breakChance, FluidStackTemplate.fromNonEmptyStack(output), defaultRecipe);
+    }
+
+    private FluidExtractorRecipe(Ingredient input, BlockState result, float breakChance, FluidStackTemplate output, boolean defaultRecipe) {
         this.input = input;
         this.result = result;
         this.breakChance = breakChance;
@@ -99,7 +104,11 @@ public class FluidExtractorRecipe implements Recipe<CraftingInput> {
     }
 
     public boolean outputsLatex() {
-        return output.getFluid().isSame(ModuleCore.LATEX.getSourceFluid().get());
+        return output.fluid().value().isSame(ModuleCore.LATEX.getSourceFluid().get());
+    }
+
+    public FluidStack getFluidOutput() {
+        return output.create();
     }
 
     public boolean matches(Level world, BlockPos pos) {

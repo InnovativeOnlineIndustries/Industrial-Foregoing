@@ -101,11 +101,8 @@ public class FurnaceGeneratorType implements IMycelialGeneratorType {
             int burnTime = itemstack.getBurnTime(RecipeType.SMELTING, fuelValues());
             if (itemstack.getCraftingRemainder() != null)
                 ((SidedInventoryComponent) inputs[0]).setStackInSlot(0, itemstack.getCraftingRemainder().create());
-            else if (!itemstack.isEmpty()) {
-                itemstack.shrink(1);
-                if (itemstack.isEmpty()) {
-                    ((SidedInventoryComponent) inputs[0]).setStackInSlot(0, itemstack.getCraftingRemainder().create());
-                }
+            else {
+                ((SidedInventoryComponent<?>) inputs[0]).extractItem(0, 1, false);
             }
             return Pair.of(burnTime, 80);
         }

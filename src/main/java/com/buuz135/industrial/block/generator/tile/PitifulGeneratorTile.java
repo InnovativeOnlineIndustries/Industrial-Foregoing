@@ -58,7 +58,7 @@ public class PitifulGeneratorTile extends IndustrialGeneratorTile<PitifulGenerat
         if (fuel.getStackInSlot(0).getCraftingRemainder() != null) {
             fuel.setStackInSlot(0, fuel.getStackInSlot(0).getCraftingRemainder().create());
         } else {
-            fuel.getStackInSlot(0).shrink(1);
+            fuel.extractItem(0, 1, false);
         }
 
         return time;

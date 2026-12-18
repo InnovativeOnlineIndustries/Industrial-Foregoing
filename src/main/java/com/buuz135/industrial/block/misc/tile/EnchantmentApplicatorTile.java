@@ -25,11 +25,12 @@ import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.misc.EnchantmentApplicatorConfig;
 import com.buuz135.industrial.gui.component.TextureScreenAddon;
 import com.buuz135.industrial.module.ModuleMisc;
-import com.buuz135.industrial.utils.FluidUtils;
 import com.buuz135.industrial.utils.IndustrialTags;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.buuz135.industrial.utils.Reference;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
+import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
 import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import com.hrznstudio.titanium.util.TagUtil;
@@ -54,6 +55,7 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
@@ -113,17 +115,26 @@ public class EnchantmentApplicatorTile extends IndustrialProcessingTile<Enchantm
     }
 
     public static int drainAmount(int amount, ResourceHandler<FluidResource> capability) {
-        for (int i = 0; i < capability.size(); i++) {
-            if (FluidUtil.getStack(capability, i).is(IndustrialTags.Fluids.EXPERIENCE)) {
-                try (var transaction = Transaction.openRoot()) {
-                    var extracted = net.neoforged.neoforge.transfer.ResourceHandlerUtil.extractFirst(capability,
-                            fluid -> fluid.typeHolder().is(IndustrialTags.Fluids.EXPERIENCE), amount, transaction);
-                    if (extracted != null) amount -= extracted.amount();
-                    transaction.commit();
-                }
+        try (var transaction = Transaction.openRoot()) {
+            int remaining = drainAmount(amount, capability, transaction);
+            transaction.commit();
+            return remaining;
+        }
+    }
+
+    private static int drainAmount(int amount, ResourceHandler<FluidResource> capability, TransactionContext transaction) {
+        for (int i = 0; i < capability.size() && amount > 0; i++) {
+            var resource = capability.getResource(i);
+            if (!resource.isEmpty() && resource.typeHolder().is(IndustrialTags.Fluids.EXPERIENCE)) {
+                amount -= capability.extract(i, resource, amount, transaction);
             }
         }
         return amount;
+    }
+
+    public static boolean consumeEssence(int amount, ResourceHandler<FluidResource> capability, FluidTankComponent<?> tank, TransactionContext transaction) {
+        if (capability != null) amount = drainAmount(amount, capability, transaction);
+        return amount == 0 || (!tank.getResource(0).isEmpty() && tank.extractForced(tank.getResource(0), amount, transaction) == amount);
     }
 
     public static int getEssenceConsumed(int experienceLevel) {
@@ -155,27 +166,27 @@ public class EnchantmentApplicatorTile extends IndustrialProcessingTile<Enchantm
     @Override
     public boolean canIncrease() {
         Pair<ItemStack, Integer> output = updateRepairOutput();
-        long amount = this.tank.getFluidAmount();
+        if (output.getLeft().isEmpty() || !this.output.getStackInSlot(0).isEmpty()) return false;
         var capability = this.level.getCapability(Capabilities.Fluid.BLOCK, this.worldPosition.above(), Direction.DOWN);
-        if (capability != null) {
-            amount += getMatchingAmount(capability);
+        try (var transaction = Transaction.openRoot()) {
+            return consumeEssence(getEssenceConsumed(output.getRight()), capability, this.tank, transaction);
         }
-        return !output.getLeft().isEmpty() && amount >= getEssenceConsumed(output.getRight()) && this.output.getStackInSlot(0).isEmpty();
     }
 
     @Override
     public Runnable onFinish() {
         return () -> {
             Pair<ItemStack, Integer> output = updateRepairOutput();
-            this.inputFirst.setStackInSlot(0, ItemStack.EMPTY);
-            this.inputSecond.getStackInSlot(0).shrink(1);
-            this.output.setStackInSlot(0, output.getLeft());
+            if (output.getLeft().isEmpty() || !this.output.getStackInSlot(0).isEmpty()) return;
             var amount = getEssenceConsumed(output.getRight());
             var capability = this.level.getCapability(Capabilities.Fluid.BLOCK, this.worldPosition.above(), Direction.DOWN);
-            if (capability != null) {
-                amount = drainAmount(amount, capability);
+            try (var transaction = Transaction.openRoot()) {
+                if (!consumeEssence(amount, capability, this.tank, transaction)) return;
+                if (!ItemStackUtils.insertForced(this.output, output.getLeft(), transaction).isEmpty()) return;
+                if (ItemStackUtils.extractForced(this.inputFirst, 0, 1, transaction).isEmpty()) return;
+                if (ItemStackUtils.extractForced(this.inputSecond, 0, 1, transaction).isEmpty()) return;
+                transaction.commit();
             }
-            if (amount > 0) FluidUtils.extractForced(this.tank, amount, false);
         };
     }
 
