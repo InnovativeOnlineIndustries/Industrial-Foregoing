@@ -102,7 +102,7 @@ public class WitherBuilderTile extends IndustrialAreaWorkingTile<WitherBuilderTi
         }
         for (var handler : List.of(top, middle)) {
             for (int slot = 0; slot < handler.getSlots(); ++slot) {
-                handler.getStackInSlot(slot).shrink(1);
+                handler.extractItem(slot, 1, false);
             }
         }
         var wither = (WitherBoss) EntityType.WITHER.create(level, EntitySpawnReason.MOB_SUMMONED);

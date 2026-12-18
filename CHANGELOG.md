@@ -1,3 +1,8 @@
+# Version 3.7.5
+
+* Fixed most of the machines not being able to be used properly because of the new transfer API, closes #1678 closes
+  #1679
+
 # Version 3.7.3 & 3.7.4
 
 * Fixed more server side issues

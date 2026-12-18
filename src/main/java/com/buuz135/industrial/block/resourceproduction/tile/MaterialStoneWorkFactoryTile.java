@@ -41,12 +41,6 @@ import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import com.hrznstudio.titanium.util.AssetUtil;
 import com.hrznstudio.titanium.util.LangUtil;
-
-import java.util.*;
-import java.util.function.BiFunction;
-
-import javax.annotation.Nonnull;
-
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -65,9 +59,17 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.ItemUtil;
-
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.apache.commons.lang3.tuple.Pair;
+
+import javax.annotation.Nonnull;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.BiFunction;
 
 public class MaterialStoneWorkFactoryTile extends IndustrialProcessingTile<MaterialStoneWorkFactoryTile> {
 
@@ -366,8 +368,15 @@ public class MaterialStoneWorkFactoryTile extends IndustrialProcessingTile<Mater
             if (!process(inventoryThird, inventoryFourth, ACTION_RECIPES[fourthRecipeId], false) && !process(inventorySecond, inventoryThird, ACTION_RECIPES[thirdRecipeId], false) && !process(inventoryFirst, inventorySecond, ACTION_RECIPES[secondRecipeId], false) && !process(inventoryGenerator, inventoryFirst, ACTION_RECIPES[firstRecipeId], false)) {
                 getRecipe().ifPresent(recipe -> {
                     ItemStack output = recipe.getOutput();
-                    if (ItemUtil.insertItemReturnRemaining(inventoryGenerator, output, false, null).isEmpty()) {
-                        recipe.consume(water, lava);
+                    if (!recipe.canIncrease(water, lava)) return;
+                    try (var transaction = Transaction.openRoot()) {
+                        if (recipe.waterConsume > 0 && (water.getResource(0).isEmpty() || water.extractForced(water.getResource(0), recipe.waterConsume, transaction) != recipe.waterConsume))
+                            return;
+                        if (recipe.lavaConsume > 0 && (lava.getResource(0).isEmpty() || lava.extractForced(lava.getResource(0), recipe.lavaConsume, transaction) != recipe.lavaConsume))
+                            return;
+                        if (inventoryGenerator.insert(ItemResource.of(output), output.getCount(), transaction) != output.getCount())
+                            return;
+                        transaction.commit();
                     }
                 });
             }
@@ -379,7 +388,7 @@ public class MaterialStoneWorkFactoryTile extends IndustrialProcessingTile<Mater
         return powerPerOperation;
     }
 
-    private boolean process(SidedInventoryComponent input, SidedInventoryComponent output, StoneWorkAction action, boolean simulate) {
+    private boolean process(SidedInventoryComponent<?> input, SidedInventoryComponent<?> output, StoneWorkAction action, boolean simulate) {
         boolean full = true;
         for (int i = 0; i < output.getSlots(); i++) {
             ItemStack stack = output.getStackInSlot(i);
@@ -388,14 +397,15 @@ public class MaterialStoneWorkFactoryTile extends IndustrialProcessingTile<Mater
         if (full) return false;
         for (int slot = 0; slot < input.getSlots(); slot++) {
             ItemStack inputStack = input.getStackInSlot(slot);
-            if (inputStack.isEmpty()) continue;
+            if (inputStack.isEmpty() || inputStack.getCount() < action.getShrinkAmount()) continue;
             ItemStack outputStack = action.work.apply(this.level, inputStack.copy()).copy();
             if (outputStack.isEmpty()) continue;
-            if (ItemUtil.insertItemReturnRemaining(output, outputStack, true, null).isEmpty()) {
-                if (!simulate) {
-                    ItemUtil.insertItemReturnRemaining(output, outputStack, false, null);
-                    inputStack.shrink(action.getShrinkAmount());
-                }
+            try (var transaction = Transaction.openRoot()) {
+                if (output.insert(ItemResource.of(outputStack), outputStack.getCount(), transaction) != outputStack.getCount())
+                    continue;
+                if (input.extract(slot, input.getResource(slot), action.getShrinkAmount(), transaction) != action.getShrinkAmount())
+                    continue;
+                if (!simulate) transaction.commit();
                 return true;
             }
         }

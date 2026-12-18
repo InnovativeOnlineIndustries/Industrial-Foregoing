@@ -43,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import javax.annotation.Nonnull;
 import java.util.Collections;
@@ -109,12 +110,15 @@ public class WashingFactoryTile extends IndustrialProcessingTile<WashingFactoryT
     @Override
     public Runnable onFinish() {
         return () -> {
-            if (!this.input.getStackInSlot(0).isEmpty()) {
+            if (canIncrease()) {
                 Identifier resourceLocation = ItemStackUtils.getOreTag(this.input.getStackInSlot(0));
-                FluidUtils.extractForced(this.meatInput, 100, false);
                 FluidStack output = OreTitaniumFluidType.getFluidWithTag(ModuleCore.RAW_ORE_MEAT, 100, resourceLocation);
-                this.input.getStackInSlot(0).shrink(1);
-                FluidUtils.insertForced(this.meatOutput, output, false);
+                try (var transaction = Transaction.openRoot()) {
+                    if (this.meatOutput.insertForced(FluidResource.of(output), 100, transaction) != 100) return;
+                    if (this.input.extract(0, this.input.getResource(0), 1, transaction) != 1) return;
+                    if (this.meatInput.extractForced(this.meatInput.getResource(0), 100, transaction) != 100) return;
+                    transaction.commit();
+                }
             }
         };
     }

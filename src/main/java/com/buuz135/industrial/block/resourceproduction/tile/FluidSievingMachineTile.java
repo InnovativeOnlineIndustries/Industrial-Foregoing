@@ -26,7 +26,7 @@ import com.buuz135.industrial.config.machine.resourceproduction.FluidSievingMach
 import com.buuz135.industrial.fluid.OreTitaniumFluidType;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleResourceProduction;
-import com.buuz135.industrial.utils.FluidUtils;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
@@ -34,7 +34,6 @@ import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
 import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import com.hrznstudio.titanium.container.addon.IContainerAddon;
-import com.hrznstudio.titanium.util.InventoryUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
@@ -43,7 +42,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import javax.annotation.Nonnull;
 import java.util.Collections;
@@ -97,21 +96,23 @@ public class FluidSievingMachineTile extends IndustrialProcessingTile<FluidSievi
 
     @Override
     public boolean canIncrease() {
-        return this.input.getFluidAmount() >= 100 && !InventoryUtil.getStacks(this.sand).isEmpty() && ItemUtil.insertItemReturnRemaining(this.output, OreTitaniumFluidType.getOutputDust(this.input.getFluid()), true, null).isEmpty();
+        if (this.input.getFluidAmount() < 100 || ItemStackUtils.getFirstOccupiedSlot(this.sand) < 0) return false;
+        ItemStack result = OreTitaniumFluidType.getOutputDust(this.input.getFluid());
+        return !result.isEmpty() && ItemStackUtils.insertForced(this.output, result, true).isEmpty();
     }
 
     @Override
     public Runnable onFinish() {
         return () -> {
-            for (int i = 0; i < this.sand.getSlots(); i++) {
-                if (!this.sand.getStackInSlot(i).isEmpty()) {
-                    this.sand.getStackInSlot(i).shrink(1);
-                    break;
-                }
+            int slot = ItemStackUtils.getFirstOccupiedSlot(this.sand);
+            if (slot < 0 || !canIncrease()) return;
+            ItemStack result = OreTitaniumFluidType.getOutputDust(this.input.getFluid());
+            try (var transaction = Transaction.openRoot()) {
+                if (!ItemStackUtils.insertForced(this.output, result, transaction).isEmpty()) return;
+                if (ItemStackUtils.extractForced(this.sand, slot, 1, transaction).isEmpty()) return;
+                if (this.input.extractForced(this.input.getResource(0), 100, transaction) != 100) return;
+                transaction.commit();
             }
-            ItemStack output = OreTitaniumFluidType.getOutputDust(this.input.getFluid());
-            ItemUtil.insertItemReturnRemaining(this.output, output, false, null);
-            FluidUtils.extractForced(this.input, 100, false);
         };
     }
 

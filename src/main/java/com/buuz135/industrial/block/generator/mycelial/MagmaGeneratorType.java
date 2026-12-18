@@ -80,7 +80,7 @@ public class MagmaGeneratorType implements IMycelialGeneratorType {
                 FluidUtils.extractForced(((SidedFluidTankComponent<?>) inputs[0]), 250, false);
                 boolean hasRedstone = false;
                 if (((SidedInventoryComponent<?>) inputs[1]).getStackInSlot(0).getCount() > 0) {
-                    ((SidedInventoryComponent<?>) inputs[1]).getStackInSlot(0).shrink(1);
+                    ((SidedInventoryComponent<?>) inputs[1]).extractItem(0, 1, false);
                     hasRedstone = true;
                 }
                 return Pair.of(2 * 250, hasRedstone ? 100 : 50);

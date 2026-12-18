@@ -26,7 +26,7 @@ import com.buuz135.industrial.block.tile.IndustrialProcessingTile;
 import com.buuz135.industrial.config.machine.resourceproduction.ResourcefulFurnaceConfig;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleResourceProduction;
-import com.buuz135.industrial.utils.FluidUtils;
+import com.buuz135.industrial.utils.ItemStackUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.component.energy.EnergyStorageComponent;
 import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
@@ -35,12 +35,11 @@ import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
 import com.hrznstudio.titanium.util.RecipeUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import javax.annotation.Nonnull;
 import java.util.Collection;
@@ -103,8 +102,8 @@ public class ResourcefulFurnaceTile extends IndustrialProcessingTile<Resourceful
     public boolean canIncrease() {
         for (int slot = 0; slot < recipes.length; slot++) {
             var recipe = recipes[slot];
-            if (recipe != null && ItemUtil.insertItemReturnRemaining(output,
-                    recipe.assemble(new SingleRecipeInput(input.getStackInSlot(slot))), true, null).isEmpty())
+            if (recipe != null && ItemStackUtils.insertForced(output,
+                    recipe.assemble(new SingleRecipeInput(input.getStackInSlot(slot))), true).isEmpty())
                 return true;
         }
         return false;
@@ -117,10 +116,13 @@ public class ResourcefulFurnaceTile extends IndustrialProcessingTile<Resourceful
                 var recipe = recipes[slot];
                 if (recipe == null) continue;
                 var result = recipe.assemble(new SingleRecipeInput(input.getStackInSlot(slot)));
-                if (ItemUtil.insertItemReturnRemaining(output, result, true, null).isEmpty()) {
-                    input.setStackInSlot(slot, ItemStack.EMPTY);
-                    ItemUtil.insertItemReturnRemaining(output, result, false, null);
-                    FluidUtils.insertForced(tank, new FluidStack(ModuleCore.ESSENCE.getSourceFluid().get(), (int) (recipe.experience() * 20)), false);
+                try (var transaction = Transaction.openRoot()) {
+                    if (!ItemStackUtils.insertForced(output, result, transaction).isEmpty()) continue;
+                    if (ItemStackUtils.extractForced(input, slot, 1, transaction).isEmpty()) continue;
+                    int essence = (int) (recipe.experience() * 20);
+                    if (essence > 0)
+                        tank.insertForced(FluidResource.of(ModuleCore.ESSENCE.getSourceFluid().get()), essence, transaction);
+                    transaction.commit();
                 }
             }
         };

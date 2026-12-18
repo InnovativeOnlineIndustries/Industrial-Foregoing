@@ -95,19 +95,18 @@ public class FluidExtractorTile extends IndustrialAreaWorkingTile<FluidExtractor
             return new WorkAction(1, 0);
         }
 
+        FluidExtractorRecipe recipe = currentRecipe.value();
+        boolean powered = hasEnergy(powerPerOperation);
+        FluidStack output = recipe.getFluidOutput();
+        if (recipe.outputsLatex()) {
+            output.setAmount(output.getAmount() * (powered ? 3 : 1));
+        }
+        if (FluidUtils.insertForced(tank, output, false) == 0) return new WorkAction(1, 0);
         if (extractionProgress == null) {
             chunkProgress = EXTRACTION.computeIfAbsent(this.level.dimension(), dimension -> new HashMap<>())
                     .computeIfAbsent(ChunkPos.containing(pos), chunkPos -> new HashMap<>());
             extractionProgress = new FluidExtractionProgress(this.level, target.getBlock());
             chunkProgress.put(pos, extractionProgress);
-        }
-
-        FluidExtractorRecipe recipe = currentRecipe.value();
-        boolean powered = hasEnergy(powerPerOperation);
-        if (recipe.outputsLatex()) {
-            FluidUtils.insertForced(tank, new FluidStack(recipe.output.getFluid(), recipe.output.getAmount() * (powered ? 3 : 1)), false);
-        } else {
-            FluidUtils.insertForced(tank, recipe.output.copy(), false);
         }
         if (this.level.getRandom().nextDouble() <= recipe.breakChance) {
             extractionProgress.setProgress(extractionProgress.getProgress() + 1);
@@ -116,7 +115,9 @@ public class FluidExtractorTile extends IndustrialAreaWorkingTile<FluidExtractor
             resetProgress(pos, chunkProgress);
             this.level.setBlockAndUpdate(pos, recipe.result);
             if (recipe.outputsLatex()) {
-                FluidUtils.insertForced(tank, new FluidStack(recipe.output.getFluid(), recipe.output.getAmount() * (powered ? 200 : 1)), false);
+                FluidStack bonus = recipe.getFluidOutput();
+                bonus.setAmount(bonus.getAmount() * (powered ? 200 : 1));
+                FluidUtils.insertForced(tank, bonus, false);
             }
         }
         if (powered) return new WorkAction(0.4f, powerPerOperation);

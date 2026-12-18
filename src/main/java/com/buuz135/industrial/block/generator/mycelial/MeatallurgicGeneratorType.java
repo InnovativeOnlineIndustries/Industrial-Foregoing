@@ -79,7 +79,7 @@ public class MeatallurgicGeneratorType implements IMycelialGeneratorType {
         if (inputs.length >= 2 && inputs[0] instanceof SidedFluidTankComponent && inputs[1] instanceof SidedInventoryComponent) {
             if (((SidedFluidTankComponent<?>) inputs[0]).getFluidAmount() >= 250 && ((SidedInventoryComponent<?>) inputs[1]).getStackInSlot(0).getCount() > 0) {
                 FluidUtils.extractForced(((SidedFluidTankComponent<?>) inputs[0]), 250, false);
-                ((SidedInventoryComponent<?>) inputs[1]).getStackInSlot(0).shrink(1);
+                ((SidedInventoryComponent<?>) inputs[1]).extractItem(0, 1, false);
                 return Pair.of(20 * 20, 200);
             }
         }

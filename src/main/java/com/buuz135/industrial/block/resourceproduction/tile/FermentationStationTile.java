@@ -27,7 +27,6 @@ import com.buuz135.industrial.fluid.OreTitaniumFluidType;
 import com.buuz135.industrial.module.ModuleCore;
 import com.buuz135.industrial.module.ModuleResourceProduction;
 import com.buuz135.industrial.proxy.client.IndustrialAssetProvider;
-import com.buuz135.industrial.utils.FluidUtils;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
 import com.hrznstudio.titanium.client.screen.addon.StateButtonAddon;
@@ -47,6 +46,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -176,24 +176,36 @@ public class FermentationStationTile extends IndustrialProcessingTile<Fermentati
 
     @Override
     public boolean canIncrease() {
-        ProductionType productionType = ProductionType.values()[this.production];
-        int multipliedAmount = productionType.amount * this.input.getFluidAmount();
-        return isSealed && this.output.getFluidAmount() + multipliedAmount <= this.output.getCapacity() && (productionType.neededFluid.isEmpty() || (!this.catalyst.getFluid().isEmpty() && productionType.neededFluid.getFluid().isSame(this.catalyst.getFluid().getFluid()) && this.catalyst.getFluidAmount() >= (productionType.neededFluid.getAmount() * this.input.getFluidAmount() / 100)));
+        return process(true);
     }
 
     @Override
     public Runnable onFinish() {
-        return () -> {
-            ProductionType productionType = ProductionType.values()[this.production];
-            var toDrain = Math.min(SealType.values()[this.seal].sealAmount.apply(this.input), this.input.getFluidAmount());
-            if (toDrain > 0) {
-                int multipliedAmount = productionType.amount * toDrain;
-                FluidStack stack = OreTitaniumFluidType.getFluidWithTag(ModuleCore.FERMENTED_ORE_MEAT, multipliedAmount, Identifier.parse(OreTitaniumFluidType.getFluidTag(this.input.getFluid())));
-                FluidUtils.insertForced(this.output, stack, false);
-                FluidUtils.extractForced(this.catalyst, productionType.neededFluid.getAmount() * toDrain / 100, false);
-                FluidUtils.extractForced(this.input, toDrain, false);
-            }
-        };
+        return () -> process(false);
+    }
+
+    private boolean process(boolean simulate) {
+        SealType sealType = SealType.values()[this.seal];
+        if (!isSealed || !sealType.canSeal.test(this.input)) return false;
+        String oreTag = OreTitaniumFluidType.getFluidTag(this.input.getFluid());
+        if (oreTag.isEmpty()) return false;
+        Identifier resourceLocation = Identifier.tryParse(oreTag);
+        if (resourceLocation == null) return false;
+        ProductionType productionType = ProductionType.values()[this.production];
+        int toDrain = sealType.sealAmount.apply(this.input);
+        int multipliedAmount = productionType.amount * toDrain;
+        int catalystAmount = productionType.neededFluid.getAmount() * toDrain / 100;
+        if (catalystAmount > 0 && !this.catalyst.getFluid().is(productionType.neededFluid.getFluid())) return false;
+        FluidStack result = OreTitaniumFluidType.getFluidWithTag(ModuleCore.FERMENTED_ORE_MEAT, multipliedAmount, resourceLocation);
+        try (var transaction = Transaction.openRoot()) {
+            if (this.output.insertForced(FluidResource.of(result), multipliedAmount, transaction) != multipliedAmount)
+                return false;
+            if (catalystAmount > 0 && this.catalyst.extractForced(this.catalyst.getResource(0), catalystAmount, transaction) != catalystAmount)
+                return false;
+            if (this.input.extractForced(this.input.getResource(0), toDrain, transaction) != toDrain) return false;
+            if (!simulate) transaction.commit();
+            return true;
+        }
     }
 
 
