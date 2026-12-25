@@ -42,6 +42,7 @@ import com.hrznstudio.titanium.component.fluid.FluidTankComponent;
 import com.hrznstudio.titanium.component.fluid.SidedFluidTankComponent;
 import com.hrznstudio.titanium.component.inventory.InventoryComponent;
 import com.hrznstudio.titanium.component.inventory.SidedInventoryComponent;
+import com.hrznstudio.titanium.component.sideness.ICapabilityHolder;
 import com.hrznstudio.titanium.component.sideness.IFacingComponent;
 import com.hrznstudio.titanium.item.AugmentWrapper;
 import com.hrznstudio.titanium.nbthandler.NBTManager;
@@ -61,6 +62,8 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.registries.RegistryObject;
 import org.apache.commons.lang3.tuple.Pair;
+
+import java.util.Arrays;
 
 public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> extends MachineTile<T> implements IRedstoneReader, IMachineSettings {
 
@@ -173,6 +176,7 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
                         for (String allKey : intermediateTag.getAllKeys()) {
                             sided.getFacingModes().put(FacingUtil.Sideness.valueOf(allKey), IFacingComponent.FaceMode.valueOf(intermediateTag.getString(allKey)));
                         }
+                        rebuildCapability(this.getMultiInventoryComponent(), sided);
                     }
                 }
             }
@@ -185,6 +189,7 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
                         for (String allKey : intermediateTag.getAllKeys()) {
                             sided.getFacingModes().put(FacingUtil.Sideness.valueOf(allKey), IFacingComponent.FaceMode.valueOf(intermediateTag.getString(allKey)));
                         }
+                        rebuildCapability(this.getMultiTankComponent(), sided);
                     }
                 }
             }
@@ -197,6 +202,13 @@ public abstract class IndustrialMachineTile<T extends IndustrialMachineTile<T>> 
             }
         }
         markForUpdate();
+    }
+
+    // Titanium caches the capability of each side, handleFacingChange is the only public way to rebuild it
+    private static void rebuildCapability(ICapabilityHolder<?> holder, IFacingComponent component) {
+        for (FacingUtil.Sideness side : FacingUtil.Sideness.values()) {
+            holder.handleFacingChange(component.getName(), side, Arrays.asList(component.getValidFacingModes()).indexOf(component.getFacingModes().get(side)));
+        }
     }
 
     @Override
