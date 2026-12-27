@@ -1,0 +1,16 @@
+{
+  "name": "Construtor de Wither",
+  "icon": "industrialforegoing:wither_builder",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que invoca withers. Com energia, $(6)3 Crânios de Esqueleto-Wither$() e $(6)4 areias das almas$(), ela monta a estrutura de invocação completa na área de trabalho."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:wither_builder"
+    }
+  ]
+}

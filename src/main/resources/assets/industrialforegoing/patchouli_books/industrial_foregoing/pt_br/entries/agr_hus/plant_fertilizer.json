@@ -1,0 +1,21 @@
+{
+  "name": "Fertilizador de Plantas",
+  "icon": "industrialforegoing:plant_fertilizer",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 5,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que $(6)aplica$() farinha de osso nas plantas. $(br2)Ela continua na mesma planta até que não aceite mais farinha de osso e só então passa para a próxima. Por isso, pode ficar presa em plantas que sempre aceitam farinha de osso, como os $(6)Girassóis$(), ou que nunca chegam ao estágio final."
+    },
+    {
+      "type": "text",
+      "text": "O Fertilizador de Plantas aceita: $(br)$(li)Farinha de Osso $(li)Fertilizante"
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:plant_fertilizer"
+    }
+  ]
+}

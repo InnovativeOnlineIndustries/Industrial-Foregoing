@@ -1,0 +1,17 @@
+{
+  "name": "Condensador de Água",
+  "icon": "industrialforegoing:water_condensator",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 11,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que gera $(6)água$() a partir das fontes ao redor.$(br2)Começa a funcionar ao lado de pelo menos $(6)2 fontes de água$().$(br)Mais fontes e o fornecimento de $(6)1000$()RF por operação deixam a máquina bem mais rápida."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:water_condensator"
+    }
+  ]
+}

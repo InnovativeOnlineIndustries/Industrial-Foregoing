@@ -1,0 +1,21 @@
+{
+  "name": "Duplicador de Mobs",
+  "icon": "industrialforegoing:mob_duplicator",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que gera criaturas. Com energia, $(l:agr_hus/essence)Essência$() e uma entidade em uma $(l:tools/mib)Ferramenta de Aprisionamento de Mobs$(), ela gera cópias ao seu redor. $(br2)A máquina conta as entidades próximas e para se houver demais."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:mob_duplicator"
+    }
+  ,
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:mob_imprisonment_tool"
+    }
+  ]
+}

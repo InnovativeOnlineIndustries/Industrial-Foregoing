@@ -1,0 +1,51 @@
+{
+  "name": "Upgrades de Esteira",
+  "icon": "industrialforegoing:conveyor_extraction_upgrade",
+  "category": "industrialforegoing:transport",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "spotlight",
+      "item": "industrialforegoing:conveyor_extraction_upgrade",
+      "title": "Extração",
+      "text": "Retira itens e fluidos de inventários, inclusive do inventário do jogador. $(br2)Os itens e fluidos a retirar podem ser filtrados na interface."
+    },
+    {
+      "type": "spotlight",
+      "item": "industrialforegoing:conveyor_insertion_upgrade",
+      "title": "Inserção",
+      "text": "Coloca itens e fluidos em inventários. Há 2 modos: inserir os itens que tocam a esteira ou só os que tocam o próprio upgrade. $(br2)Os itens e fluidos a inserir podem ser filtrados na interface."
+    },
+    {
+      "type": "spotlight",
+      "item": "industrialforegoing:conveyor_detection_upgrade",
+      "title": "Detecção",
+      "text": "Detecta itens e entidades em cima da esteira. $(br2)O que deve ser detectado pode ser filtrado na interface. Para filtrar entidades, use uma Ferramenta de Aprisionamento de Mobs com a entidade dentro."
+    },
+    {
+      "type": "spotlight",
+      "item": "industrialforegoing:conveyor_bouncing_upgrade",
+      "title": "Salto",
+      "text": "Lança os itens e entidades que estão em cima da esteira. A força vertical e a horizontal são ajustadas na interface.$(br2)O que deve ser lançado pode ser filtrado na interface. Para filtrar entidades, use uma Ferramenta de Aprisionamento de Mobs com a entidade dentro."
+    },
+    {
+      "type": "spotlight",
+      "item": "industrialforegoing:conveyor_dropping_upgrade",
+      "title": "Queda",
+      "text": "Solta os itens e entidades que estão em cima da esteira logo abaixo dela. $(br2)O que deve ser solto pode ser filtrado na interface. Para filtrar entidades, use uma Ferramenta de Aprisionamento de Mobs com a entidade dentro."
+    },
+    {
+      "type": "spotlight",
+      "item": "industrialforegoing:conveyor_blinking_upgrade",
+      "title": "Teleporte",
+      "text": "Teleporta os itens e entidades que estão em cima da esteira. A distância vertical e a horizontal são ajustadas na interface.$(br2)O que deve ser teleportado pode ser filtrado na interface. Para filtrar entidades, use uma Ferramenta de Aprisionamento de Mobs com a entidade dentro."
+    },
+    {
+      "type": "spotlight",
+      "item": "industrialforegoing:conveyor_splitting_upgrade",
+      "title": "Divisão",
+      "text": "Divide os itens e entidades que estão em cima da esteira na proporção definida na interface. É preciso ter o upgrade em todos os lados que vão receber."
+    }
+  ]
+}

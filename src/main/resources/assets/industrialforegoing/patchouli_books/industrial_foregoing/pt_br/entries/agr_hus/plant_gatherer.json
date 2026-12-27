@@ -1,0 +1,21 @@
+{
+  "name": "Coletor de Plantas",
+  "icon": "industrialforegoing:plant_gatherer",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que $(6)corta$() árvores e $(6)colhe$() plantações. Cada operação cria um pouco de $(l:agr_hus/sludge)Lodo$(). $(br2)Se o Coletor de Plantas começar a colher uma árvore na área de trabalho, ele continua por todos os troncos e folhas ligados ao tronco da base."
+    },
+    {
+      "type": "text",
+      "text": "O Coletor de Plantas quebra as plantações ao colher, mesmo as que podem ser colhidas com o botão direito. Mas, se receber pequenas quantidades de éter, ele replanta automaticamente."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:plant_gatherer"
+    }
+  ]
+}

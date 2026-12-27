@@ -1,0 +1,17 @@
+{
+  "name": "Cama Hidropônica",
+  "icon": "industrialforegoing:hydroponic_bed",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 16,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Com energia e $(6)água$() (ou $(6)lava$() para plantações do Nether), esta máquina acelera um pouco o crescimento das plantações. $(br2)Com quantidades bem pequenas de $(l:resource_production/ether_gas)Gás de Éter$(), elas crescem muito mais rápido e são replantadas automaticamente."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:hydroponic_bed"
+    }
+  ]
+}

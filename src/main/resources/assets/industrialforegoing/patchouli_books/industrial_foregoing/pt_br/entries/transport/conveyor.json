@@ -1,0 +1,27 @@
+{
+  "name": "Esteiras",
+  "icon": "industrialforegoing:conveyor",
+  "category": "industrialforegoing:transport",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "As esteiras transportam itens, entidades e fluidos e interagem com o mundo por meio de $(l:conveyor_upgrades)upgrades$(). Itens e entidades podem subir e descer, mas os fluidos só andam na horizontal. $(br2)Para colorir uma esteira, use nela um corante com o botão direito."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:conveyor"
+    },
+    {
+      "type": "spotlight",
+      "item": "minecraft:glowstone_dust",
+      "text": "Com pedra luminosa, as esteiras movem itens e entidades muito rápido."
+    },
+    {
+      "type": "spotlight",
+      "item": "industrialforegoing:plastic",
+      "text": "Com plástico, os itens não podem ser coletados enquanto estão em cima da esteira."
+    }
+  ]
+}

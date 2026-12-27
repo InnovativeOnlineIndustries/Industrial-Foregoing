@@ -1,0 +1,13 @@
+{
+  "name": "Biocombustível (Fluido)",
+  "icon": "industrialforegoing:biofuel_bucket",
+  "category": "industrialforegoing:generators",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Um fluido roxo feito em um $(l:generators/bioreactor)Biorreator$() com plantas, corantes e coisas duvidosas, como crânios. $(br2)É usado no $(l:generators/biofuel_generator)Gerador de Biocombustível$() e nas $(l:tools/infinity_tools)Ferramentas do Infinito$()."
+    }
+  ]
+}
