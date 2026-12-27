@@ -1,0 +1,17 @@
+{
+  "name": "Biorreator",
+  "icon": "industrialforegoing:bioreactor",
+  "category": "industrialforegoing:generators",
+  "sortnum": 2,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Com água e algumas $(6)sementes$(), $(6)mudas$(), $(6)corantes$() e... $(6)crânios$()??? esta máquina cria $(l:generators/biofuel)Biocombustível$(). $(br2)Quanto mais tipos diferentes de item houver no reator, mais biocombustível cada um rende. Por exemplo: com 1 item, são só $(6)80$()mb; com 4 itens diferentes, cada um rende $(6)110$()mb, num total de $(6)440$()mb."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:bioreactor"
+    }
+  ]
+}

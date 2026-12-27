@@ -1,0 +1,13 @@
+{
+  "name": "Látex (Fluido)",
+  "icon": "industrialforegoing:latex_bucket",
+  "category": "industrialforegoing:basics",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Este fluido é usado em uma $(l:basics/latex_processing_unit)Unidade de Processamento de Látex$() para fazer Borracha Seca Minúscula"
+    }
+  ]
+}

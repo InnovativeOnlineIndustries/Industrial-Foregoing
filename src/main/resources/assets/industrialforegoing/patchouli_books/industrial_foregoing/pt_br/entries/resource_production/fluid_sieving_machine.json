@@ -1,0 +1,17 @@
+{
+  "name": "Máquina de Peneirar Fluido",
+  "icon": "industrialforegoing:fluid_sieving_machine",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 21,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Com carne de minério fermentada e areia, esta máquina transforma a carne em pó do minério que lhe deu origem."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:fluid_sieving_machine"
+    }
+  ]
+}

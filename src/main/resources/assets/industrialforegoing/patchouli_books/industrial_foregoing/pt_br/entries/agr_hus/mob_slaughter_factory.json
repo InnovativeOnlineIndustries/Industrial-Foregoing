@@ -1,0 +1,17 @@
+{
+  "name": "Fábrica de Abate de Mobs",
+  "icon": "industrialforegoing:mob_slaughter_factory",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 9,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que transforma criaturas e animais em $(l:agr_hus/meat)Carne Líquida$() e $(l:agr_hus/pink_slime)Slime Rosa$(). As criaturas mortas por ela não geram drops nem experiência. $(br2)Criaturas passivas produzem mais slime rosa que as outras"
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:mob_slaughter_factory"
+    }
+  ]
+}

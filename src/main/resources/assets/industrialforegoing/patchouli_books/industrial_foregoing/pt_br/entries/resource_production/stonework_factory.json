@@ -1,0 +1,17 @@
+{
+  "name": "Fábrica de Processamento de Pedra",
+  "icon": "industrialforegoing:material_stonework_factory",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Um gerador de $(6)pedregulho$() de última geração.$(br2)Com $(6)60$()RF/t, $(6)água$() e $(6)lava$(), ele pode ser programado para criar certos materiais.$(br)Esses materiais ainda podem passar por ações:$(br)$(li)Fundir$(br)$(li)Triturar$(br)$(li)Fabricar"
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:material_stonework_factory"
+    }
+  ]
+}

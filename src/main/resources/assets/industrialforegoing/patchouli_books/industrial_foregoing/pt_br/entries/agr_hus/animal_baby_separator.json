@@ -1,0 +1,17 @@
+{
+  "name": "Separador de Filhotes",
+  "icon": "industrialforegoing:animal_baby_separator",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 16,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que separa os $(6)filhotes$() dos animais adultos. Os filhotes são teleportados para a parte de trás da máquina. O tipo de criatura movida pode ser alterado na interface."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:animal_baby_separator"
+    }
+  ]
+}

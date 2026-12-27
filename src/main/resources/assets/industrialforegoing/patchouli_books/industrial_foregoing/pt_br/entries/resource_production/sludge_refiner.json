@@ -1,0 +1,17 @@
+{
+  "name": "Refinador de Lodo",
+  "icon": "industrialforegoing:sludge_refiner",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 10,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que transforma $(6)lodo$() em algo útil.$(br2)Ao receber $(6)Lodo$(), obtido do $(l:agriculture_n_husbandry/plant_gatherer)Coletor de Plantas$(), ela gera $(6)alguma coisa$().$(br)O processo exige $(6)1000$()RF/t, então tenha energia guardada."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:sludge_refiner"
+    }
+  ]
+}

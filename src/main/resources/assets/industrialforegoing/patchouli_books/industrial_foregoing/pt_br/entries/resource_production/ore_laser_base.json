@@ -1,0 +1,17 @@
+{
+  "name": "Base de Laser de Minério",
+  "icon": "industrialforegoing:ore_laser_base",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 14,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Quando totalmente carregada por uma $(l:resource_production/laser_drill)Broca a Laser$(), produz minérios. Cada minério tem um peso, conforme o bioma da máquina e a profundidade configurada. $(br2)As lentes de laser aumentam o peso de um minério. $(br2)Veja os valores no JEI."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:ore_laser_base"
+    }
+  ]
+}

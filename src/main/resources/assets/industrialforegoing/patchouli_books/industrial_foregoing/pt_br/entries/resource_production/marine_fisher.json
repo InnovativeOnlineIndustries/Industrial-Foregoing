@@ -1,0 +1,17 @@
+{
+  "name": "Pescador Marinho",
+  "icon": "industrialforegoing:marine_fisher",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "O melhor amigo do gato <3$(br2)Colocado acima de uma $(6)poça de água$() de pelo menos $(6)3x3$() e $(6)1$() bloco de profundidade, começa a $(6)pescar$() e guarda o peixe (e talvez algo mais?) no inventário interno, ao custo de $(6)5000$()RF por operação."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:marine_fisher"
+    }
+  ]
+}

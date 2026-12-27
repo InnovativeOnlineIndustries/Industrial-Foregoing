@@ -1,0 +1,17 @@
+{
+  "name": "Aplicador de Encantamentos",
+  "icon": "industrialforegoing:enchantment_applicator",
+  "category": "industrialforegoing:misc",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Esta máquina funciona como uma bigorna, mas usa $(l:agr_husb/essence)Essência$() no lugar da experiência. Se o custo for alto demais, ela pode puxar essência do tanque que estiver em cima dela."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:enchantment_applicator"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Martelo do Infinito",
+  "icon": "industrialforegoing:infinity_hammer",
+  "category": "industrialforegoing:tools",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "O Martelo do Infinito causa dano aos inimigos em uma área. Aumentar o tier libera níveis de $(6)Decapitação$(), que facilitam conseguir cabeças de criaturas."
+    },
+    {
+      "type": "text",
+      "text": "Ao usar o botão direito no chão, ele $(6)estilhaça$() o solo em forma de cone na frente do jogador."
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/infinity_hammer"
+    }
+  ]
+}

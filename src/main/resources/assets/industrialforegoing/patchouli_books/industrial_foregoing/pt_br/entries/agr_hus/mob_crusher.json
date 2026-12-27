@@ -1,0 +1,17 @@
+{
+  "name": "Esmagador de Criaturas",
+  "icon": "industrialforegoing:mob_crusher",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 6,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que $(6)mata$() criaturas como se fosse um jogador, gerando drops e Essência. Os drops vêm direto da tabela de saque da criatura. $(br2)Há um modo alternativo que, em vez de essência, gera drops com níveis aleatórios de $(6)Fortuna$()."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:mob_crusher"
+    }
+  ]
+}

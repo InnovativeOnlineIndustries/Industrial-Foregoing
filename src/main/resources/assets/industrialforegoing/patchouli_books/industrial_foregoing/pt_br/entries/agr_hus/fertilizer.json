@@ -1,0 +1,13 @@
+{
+  "name": "Fertilizante",
+  "icon": "industrialforegoing:fertilizer",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 15,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Material produzido pelo $(l:agr_hus/sewage_composter)Compostor de Resíduo Orgânico$(). Pode ser usado como farinha de osso."
+    }
+  ]
+}

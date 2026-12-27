@@ -1,0 +1,17 @@
+{
+  "name": "Preparador de Poções",
+  "icon": "industrialforegoing:potion_brewer",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 9,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Um suporte de poções automático.$(br2)Com $(6)Energia$(), cria uma poção com os ingredientes fornecidos.$(br)Frascos vazios são enchidos se o tanque interno de $(6)água$() estiver cheio, sem gastá-la. $(br2)Para retirar poções, é preciso configurar uma no filtro verde."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:potion_brewer"
+    }
+  ]
+}

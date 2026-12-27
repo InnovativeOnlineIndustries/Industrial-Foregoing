@@ -1,0 +1,25 @@
+{
+  "name": "Ferramentas do Infinito",
+  "icon": "industrialforegoing:infinity_drill",
+  "category": "industrialforegoing:tools",
+  "sortnum": 2,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "As Ferramentas do Infinito seguem um princípio simples: quanto mais energia, melhores ficam. Aumentar o tier pode dar vantagens especiais. Com $(l:biofuel)biocombustível$(), ficam mais eficientes, pois gastam o combustível no lugar da energia. $(br2)Use $(6)Agachar + Botão Direito$() para abrir a interface da ferramenta."
+    },
+    {
+      "type": "text",
+      "text": "O $(6)carregamento$() pode ser desativado na interface da ferramenta. $(br2)Há 7 tiers: $(li)Pobre$(li)Comum$(li)Incomum$(li)Raro$(li)Épico$(li)Lendário$(li)Artefato $(br2) Todas as ferramentas teleportam os drops até o jogador."
+    },
+    {
+      "type": "text",
+      "text": "Você pode ter uma versão $(6)Brilhante$() da ferramenta ao apoiar o projeto no Patreon. Ela traz recompensas visuais! "
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/infinity_drill"
+    }
+  ]
+}
