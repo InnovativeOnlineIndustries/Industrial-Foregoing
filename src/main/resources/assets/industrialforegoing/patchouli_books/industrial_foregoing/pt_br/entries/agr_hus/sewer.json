@@ -1,0 +1,17 @@
+{
+  "name": "Coletor de Resíduo Orgânico",
+  "icon": "industrialforegoing:sewer",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 12,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que coleta $(l:agr_hus/sewage)Resíduo Orgânico$() dos animais e também experiência, que vira essência."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:sewer"
+    }
+  ]
+}

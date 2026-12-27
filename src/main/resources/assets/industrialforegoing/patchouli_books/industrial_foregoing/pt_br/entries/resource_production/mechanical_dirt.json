@@ -1,0 +1,21 @@
+{
+  "name": "Terra Mecânica",
+  "icon": "industrialforegoing:mechanical_dirt",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 1,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Dotado de tecnologia desconhecida, este bloco gera $(6)criaturas$() rapidamente sob certas condições.$(br2)Primeiro, precisa de $(6)1000$()RF e $(6)20mb$() de $(6)Carne Líquida$() por operação. Segundo, valem as condições normais de geração (luz $(6)7$() ou menor e bloco carregado)$(br2)"
+    },
+    {
+      "type": "text",
+      "text": "Quando um bloco recebe $(6)Energia$() ou $(6)Carne Líquida$(), ela é dividida igualmente entre os blocos conectados."
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/mechanical_dirt"
+    }
+  ]
+}

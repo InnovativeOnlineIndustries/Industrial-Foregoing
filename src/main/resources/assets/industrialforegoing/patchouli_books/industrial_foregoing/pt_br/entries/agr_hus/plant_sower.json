@@ -1,0 +1,17 @@
+{
+  "name": "Semeador de Plantas",
+  "icon": "industrialforegoing:plant_sower",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 4,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que $(6)planta$() sementes e mudas. $(br2)Os 9 espaços do inventário são identificados por $(6)cor$() e correspondem às marcas coloridas no topo do Semeador. A área de trabalho acima da máquina é dividida em 9 partes, e cada uma recebe só as sementes do espaço correspondente."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:plant_sower"
+    }
+  ]
+}

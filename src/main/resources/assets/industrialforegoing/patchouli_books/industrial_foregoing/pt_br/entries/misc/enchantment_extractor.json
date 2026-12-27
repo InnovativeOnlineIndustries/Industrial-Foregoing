@@ -1,0 +1,17 @@
+{
+  "name": "Extrator de Encantamentos",
+  "icon": "industrialforegoing:enchantment_extractor",
+  "category": "industrialforegoing:misc",
+  "sortnum": 4,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Esta máquina retira os encantamentos dos itens quando recebe um livro. $(br2)Ela funciona de 2 jeitos: passa os encantamentos para um livro ou os transforma em $(l:agr_husb/essence)Essência$()."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:enchantment_extractor"
+    }
+  ]
+}

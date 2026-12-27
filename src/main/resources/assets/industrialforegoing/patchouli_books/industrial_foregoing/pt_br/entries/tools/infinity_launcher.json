@@ -1,0 +1,17 @@
+{
+  "name": "Lançador do Infinito",
+  "icon": "industrialforegoing:infinity_launcher",
+  "category": "industrialforegoing:tools",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "O Lançador do Infinito captura ou solta a distância as entidades de uma Ferramenta de Aprisionamento de Mobs. Escolha o modo na interface e dispare para soltar ou capturar criaturas usando a ferramenta que está no seu inventário."
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/infinity_launcher"
+    }
+  ]
+}

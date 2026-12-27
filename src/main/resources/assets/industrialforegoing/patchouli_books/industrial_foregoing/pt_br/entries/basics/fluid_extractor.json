@@ -1,0 +1,18 @@
+{
+  "name": "Extrator de Fluido",
+  "icon": "industrialforegoing:fluid_extractor",
+  "category": "industrialforegoing:basics",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "O extrator de fluido retira $(l:basics/latex)látex$() dos troncos colocados na frente da máquina. Vários extratores podem usar o mesmo tronco ao mesmo tempo. $(br2)A máquina vai consumindo o tronco: primeiro ele perde a casca e vira a versão descascada; depois de consumida, ela desaparece. "
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:fluid_extractor",
+      "text": "$(br2)$(6)Cada tronco produz uma quantidade diferente de látex; veja os valores no JEI. $(6)Energia opcional: com energia, a máquina trabalha mais rápido"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Ogiva Nuclear do Infinito",
+  "icon": "industrialforegoing:infinity_nuke",
+  "category": "industrialforegoing:tools",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "A Ogiva Nuclear do Infinito é uma arma de destruição em massa. O raio da explosão aumenta com o tier e com o biocombustível dentro dela. Ela não destrói nada em chunks protegidos. $(br2)Para explodi-la, coloque-a no chão, arme com o botão direito e use nela uma pederneira com o botão direito."
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/infinity_nuke"
+    }
+  ]
+}

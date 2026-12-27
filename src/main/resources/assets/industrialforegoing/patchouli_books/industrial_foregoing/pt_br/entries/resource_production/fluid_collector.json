@@ -1,0 +1,17 @@
+{
+  "name": "Coletor de Fluido",
+  "icon": "industrialforegoing:fluid_collector",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 7,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Drena a fonte de fluido que está na frente dele.$(br2)O fluido vai para o tanque interno, e cada operação usa $(6)1000$()RF."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:fluid_collector"
+    }
+  ]
+}

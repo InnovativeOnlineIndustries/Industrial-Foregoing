@@ -1,0 +1,17 @@
+{
+  "name": "Recriador de Esporos",
+  "icon": "industrialforegoing:spores_recreator",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 8,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Duplica $(6)fungos$().$(br2)Precisa de $(6)40$()RF/t e $(6)água$() ($(6)100$()mb por operação). $(br2)Para fungos do Nether, precisa de $(6)lava$()."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:spores_recreator"
+    }
+  ]
+}

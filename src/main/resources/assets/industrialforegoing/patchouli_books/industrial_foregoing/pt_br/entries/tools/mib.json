@@ -1,0 +1,17 @@
+{
+  "name": "Ferramenta de Aprisionamento de Mobs",
+  "icon": "industrialforegoing:mob_imprisonment_tool",
+  "category": "industrialforegoing:tools",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Use o $(6)Botão Direito$() em uma entidade com a ferramenta na mão para guardá-la dentro dela. $(br2)Para soltar a entidade, use o $(6)Botão Direito$() no chão"
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:mob_imprisonment_tool"
+    }
+  ]
+}
