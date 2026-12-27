@@ -1,0 +1,21 @@
+{
+  "name": "Mochila do Infinito",
+  "icon": "industrialforegoing:infinity_backpack",
+  "category": "industrialforegoing:tools",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "A Mochila do Infinito guarda grandes quantidades de itens de um jeito portátil.$(br2)Ela armazena 3 fluidos: $(6)biocombustível$(), para as operações automáticas; $(6)essência$(), da experiência coletada (com a coleta automática ativada); e $(6)carne líquida$(), para alimentar você automaticamente."
+    },
+    {
+      "type": "text",
+      "text": "Com o $(6)Modo Ímã$() ativado, os itens próximos que podem ser coletados são teleportados até o jogador. $(br2)Com o $(6)Modo de Coleta Automática$() ativado, os itens coletados que cabem na mochila vão direto para ela. $(br2)Cada espaço pode ser configurado para $(6)destruir$() o excesso ou $(6)completar$() as pilhas do seu inventário."
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/infinity_backpack"
+    }
+  ]
+}

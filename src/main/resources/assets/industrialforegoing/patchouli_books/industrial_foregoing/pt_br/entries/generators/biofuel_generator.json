@@ -1,0 +1,17 @@
+{
+  "name": "Gerador de Biocombustível",
+  "icon": "industrialforegoing:biofuel_generator",
+  "category": "industrialforegoing:generators",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Gerador que usa $(l:generators/biofuel)Biocombustível$() para produzir $(6)160$()RF/t. $(br2)Ele é eficiente: para de consumir combustível quando a reserva interna está cheia."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:biofuel_generator"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Estação de Fermentação",
+  "icon": "industrialforegoing:fermentation_station",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 20,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Com carne de minério crua, esta máquina se fecha ao atingir o nível configurado e fermenta a carne com o tipo de produção escolhido."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:fermentation_station"
+    }
+  ]
+}

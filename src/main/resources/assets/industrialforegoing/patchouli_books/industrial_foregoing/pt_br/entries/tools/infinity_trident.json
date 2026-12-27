@@ -1,0 +1,17 @@
+{
+  "name": "Tridente do Infinito",
+  "icon": "industrialforegoing:infinity_trident",
+  "category": "industrialforegoing:tools",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "O Tridente do Infinito libera o verdadeiro poder de um Tridente. Aumentar o tier libera níveis de $(6)Lealdade$(), $(6)Correnteza$() e $(6)Condutividade$(). $(br2)A Condutividade e o dano do golpe são aplicados em área."
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/infinity_trident"
+    }
+  ]
+}

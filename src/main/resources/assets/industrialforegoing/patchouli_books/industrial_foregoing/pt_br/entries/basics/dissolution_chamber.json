@@ -1,0 +1,17 @@
+{
+  "name": "Câmara de Dissolução",
+  "icon": "industrialforegoing:dissolution_chamber",
+  "category": "industrialforegoing:basics",
+  "sortnum": 6,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina poderosa que fabrica materiais usando até $(6)8$() itens e/ou $(6)1$() fluido. Pode produzir itens e/ou fluidos. $(br2)As receitas não têm forma, ou seja, os ingredientes podem ficar em qualquer espaço. $(br2)Quando há uma receita, a máquina trava todos os espaços para que não entrem mais itens."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:dissolution_chamber"
+    }
+  ]
+}

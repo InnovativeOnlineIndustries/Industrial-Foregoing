@@ -1,0 +1,17 @@
+{
+  "name": "Serra do Infinito",
+  "icon": "industrialforegoing:infinity_saw",
+  "category": "industrialforegoing:tools",
+  "sortnum": 3,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "A Serra do Infinito corta árvores com eficiência: quanto maior o tier, mais blocos de uma vez. Continue quebrando o mesmo bloco para cortar árvores grandes."
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/infinity_saw"
+    }
+  ]
+}

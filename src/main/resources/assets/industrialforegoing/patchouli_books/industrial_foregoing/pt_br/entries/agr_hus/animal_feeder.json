@@ -1,0 +1,17 @@
+{
+  "name": "Alimentador de Animais",
+  "icon": "industrialforegoing:animal_feeder",
+  "category": "industrialforegoing:agriculture_husbandry",
+  "sortnum": 8,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Máquina que $(6)alimenta$() os animais para que tenham filhotes, desde que receba o item que os alimenta."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:animal_feeder"
+    }
+  ]
+}

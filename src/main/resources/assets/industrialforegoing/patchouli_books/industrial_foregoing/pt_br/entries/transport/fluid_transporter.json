@@ -1,0 +1,25 @@
+{
+  "name": "Transportador de Fluidos",
+  "icon": "industrialforegoing:fluid_transporter_type",
+  "category": "industrialforegoing:transport",
+  "sortnum": 0,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "O Transportador de Fluidos leva fluidos entre inventários a 1 bloco de distância. É preciso um transportador no lado da extração e outro no da inserção.$(br2)O mesmo bloco aceita vários tipos de transportador, com modos de inserção e de extração. Para mudar o modo, use o botão direito na área do meio."
+    },
+    {
+      "type": "text",
+      "text": "Na interface, você pode filtrar por lista negra ou lista branca. $(br2)Para remover upgrades ou um transportador, use Agachar + Botão Direito nele. $(br2)No modo regulador, um transportador em modo de inserção permite definir quanto de cada item ou fluido o inventário pode ter."
+    },
+    {
+      "type": "text",
+      "text": "Addons de Velocidade deixam o transportador mais rápido, e Addons de Eficiência fazem com que ele leve mais por vez. Use-os com o botão direito no anel externo do transportador."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:item_transporter_type"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Base de Laser de Fluido",
+  "icon": "industrialforegoing:fluid_laser_base",
+  "category": "industrialforegoing:resource_production",
+  "sortnum": 15,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Quando totalmente carregada por uma $(l:resource_production/laser_drill)Broca a Laser$(), produz fluidos. Para isso, precisa de um catalisador, que não é consumido, e de estar em um bioma e em uma profundidade específicos. $(br2)Alguns fluidos exigem uma entidade embaixo da máquina. $(br2)Veja os valores no JEI."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:fluid_laser_base"
+    }
+  ]
+}

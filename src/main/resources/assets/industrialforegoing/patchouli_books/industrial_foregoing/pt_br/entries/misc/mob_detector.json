@@ -1,0 +1,17 @@
+{
+  "name": "Detector de Mobs",
+  "icon": "industrialforegoing:mob_detector",
+  "category": "industrialforegoing:misc",
+  "sortnum": 6,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Esta máquina detecta quantas entidades estão na frente dela e emite atrás um sinal de redstone com força igual a essa quantidade."
+    },
+    {
+      "type": "crafting",
+      "recipe": "industrialforegoing:mob_detector"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Reator Micelial",
+  "icon": "industrialforegoing:mycelial_reactor",
+  "category": "industrialforegoing:generators",
+  "sortnum": 2,
+  "read_by_default": true,
+  "pages": [
+    {
+      "type": "text",
+      "text": "Usando a $(6)Rede Micelial$() (um domínio do subespaço com uma massa viva de fungos chamada micélio), este reator detecta os outros $(6)geradores miceliais$() e produz quantidades enormes de FE. $(br2)Para isso, é preciso haver um gerador de cada tipo funcionando ao mesmo tempo."
+    },
+    {
+      "type": "text",
+      "text": "Talvez novas tecnologias sejam descobertas no futuro usando esta rede."
+    },
+    {
+      "type": "industrialforegoing:dissolution",
+      "recipe": "industrialforegoing:dissolution_chamber/mycelial_reactor"
+    }
+  ]
+}
